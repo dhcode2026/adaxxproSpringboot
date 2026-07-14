@@ -2,7 +2,6 @@ package com.adz.adzimpression.controller;
 
 import com.adz.adzimpression.model.PublishInventory;
 import com.adz.adzimpression.repository.PublishInventoryRepository;
-import com.adz.adzimpression.service.kibana.kibabapublisher.KibanaPublisher;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -18,7 +17,6 @@ import java.util.List;
 @AllArgsConstructor
 public class KibanaPublisherController {
 
-    private KibanaPublisher kibanaPublisher;
     private PublishInventoryRepository publishInventoryRepository;
 
 
@@ -39,7 +37,6 @@ public class KibanaPublisherController {
         }
         else
         {
-            kibanaPublisher.callExternalApi();
             return ResponseEntity.ok().body("Success");
         }
     }

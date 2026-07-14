@@ -4,17 +4,14 @@ import com.adz.adzimpression.exception.ResourceNotFoundException;
 import com.adz.adzimpression.model.Campaign;
 import com.adz.adzimpression.model.ResourceType;
 import com.adz.adzimpression.payload.dashboard.*;
-import com.adz.adzimpression.payload.kibanacampaigndomain.InformationKibanaCampaignDomain;
 import com.adz.adzimpression.repository.CampaignRepository;
 import com.adz.adzimpression.repository.DashboardRepository;
 import com.adz.adzimpression.repository.UserRepository;
 import com.adz.adzimpression.security.service.SecurityRoleHelper;
-import com.adz.adzimpression.service.kibana.kibanacreativereport.KibanaCreative;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;

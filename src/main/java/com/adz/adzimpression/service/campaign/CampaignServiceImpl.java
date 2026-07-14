@@ -37,7 +37,6 @@ public class CampaignServiceImpl implements CampaignService {
     private  CampaignConversionEventRepository campaignConversionEventRepository;
     private  ModelMapper mapper;
     private UserRepository userRepository;
-    private TransactionHistoryRepository transactionHistoryRepository;
     private  CampaignTargetGeoRepository campaignTargetGeoRepository;
     private  CampaignOsVersionsRepository campaignOsVersionsRepository;
     private  CampaignGeoLocationsRepository campaignGeoLocationsRepository;
