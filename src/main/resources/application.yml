@@ -1,0 +1,984 @@
+﻿kibana:
+  creative:
+    query: |
+      {
+        "size": 0,
+        "runtime_mappings": {
+          "exchange_unified": {
+            "type": "keyword",
+            "script": {
+              "source": "if (doc.containsKey('bidResponseData.exchange.keyword') && doc['bidResponseData.exchange.keyword'].size()!=0) { emit(doc['bidResponseData.exchange.keyword'].value); } else if (doc.containsKey('exchange.keyword') && doc['exchange.keyword'].size()!=0) { emit(doc['exchange.keyword'].value); }"
+            }
+          },
+          "crid_unified": {
+            "type": "keyword",
+            "script": {
+              "source": "if (doc.containsKey('bidResponseData.crid.keyword') && doc['bidResponseData.crid.keyword'].size()!=0) { emit(doc['bidResponseData.crid.keyword'].value); } else if (doc.containsKey('crid.keyword') && doc['crid.keyword'].size()!=0) { emit(doc['crid.keyword'].value); }"
+            }
+          }
+        },
+        "query": {
+          "range": {
+            "@timestamp": {
+              "gte": "now-90m",
+              "lte": "now-30m",
+              "time_zone": "UTC"
+            }
+          }
+        },
+        "aggs": {
+          "by_exchange": {
+            "terms": {
+              "field": "exchange_unified",
+              "size": 100
+            },
+            "aggs": {
+              "by_campaign": {
+                "terms": {
+                  "field": "crid_unified"
+                },
+                "aggs": {
+                  "total_requests": {
+                    "value_count": {
+                      "field": "crid_unified"
+                    }
+                  },
+                  "wins_docs": {
+                    "filter": {
+                      "term": {
+                        "logtype.keyword": "wins"
+                      }
+                    },
+                    "aggs": {
+                      "unique_wins": {
+                        "cardinality": {
+                          "field": "oidStr.keyword",
+                          "precision_threshold": 40000
+                        }
+                      }
+                    }
+                  },
+                  "response_buffer_docs": {
+                    "filter": {
+                      "term": {
+                        "logtype.keyword": "bidResponse"
+                      }
+                    }
+                  },
+                  "click_docs": {
+                    "filter": {
+                      "bool": {
+                        "must": [
+                          {
+                            "term": {
+                              "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                            }
+                          },
+                          {
+                            "term": {
+                              "type": 1
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "aggs": {
+                      "click": {
+                        "value_count": {
+                          "field": "crid_unified"
+                        }
+                      }
+                    }
+                  },
+                  "conversion_docs": {
+                    "filter": {
+                      "bool": {
+                        "must": [
+                          {
+                            "term": {
+                              "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                            }
+                          },
+                          {
+                            "term": {
+                              "type": 2
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "aggs": {
+                      "conversions": {
+                        "value_count": {
+                          "field": "crid.keyword"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+  formula:
+    query:  |
+      {
+        "size": 0,
+        "runtime_mappings": {
+          "exchange_unified": {
+            "type": "keyword",
+            "script": {
+              "source": "if (doc.containsKey('bidResponseData.exchange.keyword') && doc['bidResponseData.exchange.keyword'].size()!=0) { emit(doc['bidResponseData.exchange.keyword'].value); } else if (doc.containsKey('exchange.keyword') && doc['exchange.keyword'].size()!=0) { emit(doc['exchange.keyword'].value); }"
+            }
+          },
+          "adid_unified": {
+            "type": "keyword",
+            "script": {
+              "source": "if (doc.containsKey('bidResponseData.adid.keyword') && doc['bidResponseData.adid.keyword'].size()!=0) { emit(doc['bidResponseData.adid.keyword'].value); } else if (doc.containsKey('adid.keyword') && doc['adid.keyword'].size()!=0) { emit(doc['adid.keyword'].value); }"
+            }
+          }
+        },
+        "query": {
+          "range": {
+            "@timestamp": {
+              "gte": "now-20m",
+              "lte": "now-5m",
+              "time_zone": "UTC"
+            }
+          }
+        },
+        "aggs": {
+          "by_exchange": {
+            "terms": {
+              "field": "exchange_unified",
+              "size": 100
+            },
+            "aggs": {
+              "by_campaign": {
+                "terms": {
+                  "field": "adid_unified",
+                  "size": 1000
+                },
+                "aggs": {
+                  "total_requests": {
+                    "value_count": {
+                      "field": "adid_unified"
+                    }
+                  },
+                  "wins_docs": {
+                    "filter": {
+                      "term": {
+                        "logtype.keyword": "wins"
+                      }
+                    },
+                    "aggs": {
+                      "unique_wins": {
+                        "cardinality": {
+                          "field": "oidStr.keyword",
+                          "precision_threshold": 40000
+                        }
+                      }
+                    }
+                  },
+                  "response_buffer_docs": {
+                    "filter": {
+                      "term": {
+                        "logtype.keyword": "bidResponse"
+                      }
+                    }
+                  },
+                  "clicks": {
+                    "filter": {
+                      "bool": {
+                        "must": [
+                          {
+                            "term": {
+                              "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                            }
+                          },
+                          {
+                            "term": {
+                              "type": 1
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "aggs": {
+                      "click_count": {
+                        "value_count": {
+                          "field": "adid_unified"
+                        }
+                      }
+                    }
+                  },
+                  "pixels": {
+                    "filter": {
+                      "bool": {
+                        "must": [
+                          {
+                            "term": {
+                              "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                            }
+                          },
+                          {
+                            "term": {
+                              "type": 0
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "aggs": {
+                      "pixel_count": {
+                        "value_count": {
+                          "field": "adid_unified"
+                        }
+                      }
+                    }
+                  },
+                  "conversion_docs": {
+                    "filter": {
+                      "bool": {
+                        "must": [
+                          {
+                            "term": {
+                              "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                            }
+                          },
+                          {
+                            "term": {
+                              "type": 2
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "aggs": {
+                      "conversions": {
+                        "value_count": {
+                          "field": "adid_unified"
+                        }
+                      }
+                    }
+                  },
+                  "ctr": {
+                    "bucket_script": {
+                      "buckets_path": {
+                        "clk": "clicks>click_count",
+                        "pix": "pixels>pixel_count"
+                      },
+                      "script": "params.pix == 0 ? 0 : (params.clk / params.pix) * 100"
+                    }
+                  },
+                  "cvr": {
+                    "bucket_script": {
+                      "buckets_path": {
+                        "conv": "conversion_docs>conversions",
+                        "clk": "clicks>click_count"
+                      },
+                      "script": "params.clk == 0 ? 0 : (params.conv / params.clk) * 100"
+                    }
+                  },
+                  "win_rate_percent": {
+                    "bucket_script": {
+                      "buckets_path": {
+                        "auction_won": "response_buffer_docs>_count",
+                        "bid_request": "total_requests"
+                      },
+                      "script": "params.bid_request == 0 ? 0 : (params.auction_won / params.bid_request) * 100"
+                    }
+                  },
+                  "valid_campaigns_only": {
+                    "bucket_selector": {
+                      "buckets_path": {
+                        "wins": "response_buffer_docs>_count",
+                        "clicks": "clicks>click_count",
+                        "conversions": "conversion_docs>conversions"
+                      },
+                      "script": "params.wins > 0"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+  exchange:
+     query: |
+       {
+         "size": 0,
+         "runtime_mappings": {
+           "exchange_unified": {
+             "type": "keyword",
+             "script": {
+               "source": "if (doc.containsKey('bidResponseData.exchange.keyword') && doc['bidResponseData.exchange.keyword'].size()!=0) { emit(doc['bidResponseData.exchange.keyword'].value); } else if (doc.containsKey('ext.exchange.keyword') && doc['ext.exchange.keyword'].size()!=0) { emit(doc['ext.exchange.keyword'].value); } else if (doc.containsKey('exchange.keyword') && doc['exchange.keyword'].size()!=0) { emit(doc['exchange.keyword'].value); } else if (doc.containsKey('publisherId.keyword') && doc['publisherId.keyword'].size()!=0) { emit(doc['publisherId.keyword'].value); }"
+             }
+           }
+         },
+         "query": {
+           "range": {
+             "@timestamp": {
+               "gte": "now/d",
+               "lte": "now/d+23h/h",
+               "time_zone": "UTC"
+             }
+           }
+         },
+         "aggs": {
+           "hourly": {
+             "date_histogram": {
+               "field": "@timestamp",
+               "calendar_interval": "hour",
+               "time_zone": "UTC",
+               "format": "yyyy-MM-dd HH:00"
+             },
+             "aggs": {
+               "by_exchange": {
+                 "terms": {
+                   "field": "exchange_unified",
+                   "size": 100
+                 },
+                 "aggs": {
+                   "total_request": {
+                     "filter": {
+                       "term": {
+                         "logtype.keyword": "requests"
+                       }
+                     }
+                   },
+                   "total_response": {
+                     "filter": {
+                       "term": {
+                         "logtype.keyword": "bidResponse"
+                       }
+                     }
+                   },
+                   "wins": {
+                     "filter": {
+                       "term": {
+                         "logtype.keyword": "wins"
+                       }
+                     },
+                     "aggs": {
+                       "unique_wins": {
+                         "cardinality": {
+                           "field": "oidStr.keyword",
+                           "precision_threshold": 40000
+                         }
+                       }
+                     }
+                   },
+                   "clicks": {
+                     "filter": {
+                       "bool": {
+                         "must": [
+                           {
+                             "term": {
+                               "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                             }
+                           },
+                           {
+                             "term": {
+                               "type": 1
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   }
+                 }
+               }
+             }
+           }
+         }
+       }
+  domain2:
+     query:  |
+      {
+        "size": 0,
+        "query": {
+          "bool": {
+            "filter": [
+              {
+                "range": {
+                  "@timestamp": {
+                    "gte": "now-1d/d",
+                    "lte": "now-1d/d",
+                    "time_zone": "UTC"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "aggs": {
+          "group_by_all": {
+            "composite": {
+              "size": 10000,
+              "sources": [
+                {
+                  "campaign_id": {
+                    "terms": {
+                      "field": "adid.keyword"
+                    }
+                  }
+                },
+                {
+                  "request_id": {
+                    "terms": {
+                      "field": "oidStr.keyword"
+                    }
+                  }
+                }
+              ]
+            },
+            "aggs": {
+              "clicks": {
+                "filter": {
+                  "bool": {
+                    "must": [
+                      {
+                        "term": {
+                          "serialClass.keyword": "com.adzimpression.dsp.rtb.commands.PixelClickConvertLog"
+                        }
+                      },
+                      {
+                        "term": {
+                          "type": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+  domain1:
+    query: |
+      {
+         "size": 0,
+         "query": {
+           "bool": {
+             "must": [
+               {
+                 "term": {
+                   "Total.logtype.keyword": "bids"
+                 }
+               }
+             ],
+             "filter": [
+               {
+                 "range": {
+                   "@timestamp": {
+                     "gte": "now-1d/d",
+                     "lte": "now-1d/d",
+                      "time_zone": "UTC"
+      
+                   }
+                 }
+               }
+             ]
+           }
+         },
+         "aggs": {
+           "group_by_all": {
+             "composite": {
+               "size": 10000,
+               "sources": [
+                 {
+                   "domain": {
+                     "terms": {
+                       "field": "Total.domain.keyword"
+                     }
+                   }
+                 },
+                 {
+                   "exchange": {
+                     "terms": {
+                       "field": "Total.exchange.keyword"
+                     }
+                   }
+                 },
+                 {
+                   "campaign_id": {
+                     "terms": {
+                       "field": "Total.adid.keyword"
+                     }
+                   }
+                 },
+                 {
+                   "creative_id": {
+                     "terms": {
+                       "field": "Total.crid"
+                     }
+                   }
+                 },
+                 {
+                   "request_id": {
+                     "terms": {
+                       "field": "reqId.keyword"
+                     }
+                   }
+                 }
+               ]
+             }
+           }
+         }
+       }
+  video:
+    query: |
+      {
+        "size": 0,
+        "query": {
+          "range": {
+            "@timestamp": {
+              "gte": "now-100m",
+              "lt": "now-40m",
+              "time_zone": "UTC"
+            }
+          }
+        },
+        "aggs": {
+          "by_exchange": {
+            "terms": {
+              "field": "exchange.keyword",
+              "size": 50
+            },
+            "aggs": {
+
+              "by_adid": {
+                "terms": {
+                  "field": "adid.keyword",
+                  "size": 100
+                },
+                "aggs": {
+
+                  "by_crid": {
+                    "terms": {
+                      "field": "crid.keyword",
+                      "size": 100
+                    },
+                    "aggs": {
+
+                      "vast_events": {
+                        "terms": {
+                          "field": "vastevent.keyword",
+                          "size": 20,
+                          "order": {
+                            "_key": "asc"
+                          }
+                        }
+                      },
+
+                      "start_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "start"
+                          }
+                        }
+                      },
+
+                      "25_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "25"
+                          }
+                        }
+                      },
+
+                      "50_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "50"
+                          }
+                        }
+                      },
+
+                      "75_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "75"
+                          }
+                        }
+                      },
+
+                      "complete_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "100"
+                          }
+                        }
+                      },
+
+                      "mute_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "mute"
+                          }
+                        }
+                      },
+
+                      "unmute_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "unmute"
+                          }
+                        }
+                      },
+
+                      "pause_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "pause"
+                          }
+                        }
+                      },
+
+                      "resume_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "resume"
+                          }
+                        }
+                      },
+
+                      "fullscreen_count": {
+                        "filter": {
+                          "term": {
+                            "vastevent.keyword": "fullscreen"
+                          }
+                        }
+                      },
+
+                      "completion_rate": {
+                        "bucket_script": {
+                          "buckets_path": {
+                            "completed": "complete_count._count",
+                            "started": "start_count._count"
+                          },
+                          "script": "params.started > 0 ? params.completed / params.started : 0"
+                        }
+                      },
+
+                      "only_started_crid": {
+                        "bucket_selector": {
+                          "buckets_path": {
+                            "startCount": "start_count._count"
+                          },
+                          "script": "params.startCount > 0"
+                        }
+                      }
+
+                    }
+                  },
+
+                  "adid_bucket_filter": {
+                    "bucket_selector": {
+                      "buckets_path": {
+                        "cridCount": "by_crid._bucket_count"
+                      },
+                      "script": "params.cridCount > 0"
+                    }
+                  }
+
+                }
+              },
+
+              "exchange_bucket_filter": {
+                "bucket_selector": {
+                  "buckets_path": {
+                    "adidCount": "by_adid._bucket_count"
+                  },
+                  "script": "params.adidCount > 0"
+                }
+              }
+
+            }
+          }
+        }
+      }
+  totalRequestAndResponse:
+    query: |
+      {
+                "size": 0,
+                "query": {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "now-1h-5m",
+                      "lte": "now-5m",
+                      "time_zone": "UTC"
+                    }
+                  }
+                },
+                "aggs": {
+                  "by_logtype": {
+                    "filters": {
+                      "filters": {
+                        "bid_requests": { "term": { "logtype.keyword": "requests" } },
+                        "responses": { "term": { "Total.logtype.keyword": "bids" } }
+                      }
+                    },
+                    "aggs": {
+                      "by_exchange": {
+                        "terms": {
+                          "script": "doc.containsKey('ext.exchange.keyword') && doc['ext.exchange.keyword'].size() > 0 ? doc['ext.exchange.keyword'].value : (doc.containsKey('Total.exchange.keyword') && doc['Total.exchange.keyword'].size() > 0 ? doc['Total.exchange.keyword'].value : 'unknown')",
+                          "size": 20
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+  publisher:
+    query: |
+      {
+        "size": 0,
+        "query": {
+          "range": {
+            "@timestamp": {
+              "gte": "now-1d",
+              "lte": "now",
+              "time_zone": "UTC"
+            }
+          }
+        },
+        "aggs": {
+          "by_publisher": {
+            "composite": {
+              "size": 1000,
+              "sources": [
+                {
+                  "publisher_id": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('app.publisher.id.keyword') && doc['app.publisher.id.keyword'].size() > 0) { return doc['app.publisher.id.keyword'].value; } else if (doc.containsKey('site.publisher.id.keyword') && doc['site.publisher.id.keyword'].size() > 0) { return doc['site.publisher.id.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "inventory_type": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('app.publisher.id.keyword') && doc['app.publisher.id.keyword'].size() > 0) { return 'app'; } else { return 'site'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "publisher_name": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('app.name.keyword') && doc['app.name.keyword'].size() > 0) { return doc['app.name.keyword'].value; } else if (doc.containsKey('site.domain.keyword') && doc['site.domain.keyword'].size() > 0) { return doc['site.domain.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "domain_or_bundle": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('app.bundle.keyword') && doc['app.bundle.keyword'].size() > 0) { return doc['app.bundle.keyword'].value; } else if (doc.containsKey('site.domain.keyword') && doc['site.domain.keyword'].size() > 0) { return doc['site.domain.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "category": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('app.cat.keyword') && doc['app.cat.keyword'].size() > 0) { return doc['app.cat.keyword'].value; } else if (doc.containsKey('site.cat.keyword') && doc['site.cat.keyword'].size() > 0) { return doc['site.cat.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "country": { "terms": { "field": "device.geo.country.keyword" } }
+                },
+                {
+                  "region": { "terms": { "field": "device.geo.region.keyword" } }
+                },
+                {
+                  "city": { "terms": { "field": "device.geo.city.keyword" } }
+                },
+                {
+                  "exchange": { "terms": { "field": "ext.exchange.keyword" } }
+                },
+                {
+                  "format": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('imp.video.w') && doc['imp.video.w'].size() > 0) return 'video'; if (doc.containsKey('imp.audio.mimes') && doc['imp.audio.mimes'].size() > 0) return 'audio'; if (doc.containsKey('imp.banner.w') && doc['imp.banner.w'].size() > 0) return 'banner'; if (doc.containsKey('imp.native.request.keyword') && doc['imp.native.request.keyword'].size() > 0) return 'native'; return 'unknown';"
+                      }
+                    }
+                  }
+                },
+                {
+                  "device_type": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc['device.devicetype'].size() == 0) return 'unknown'; def dt = doc['device.devicetype'].value; if (dt == 0) return 'unknown'; else if (dt == 1) return 'mobile'; else if (dt == 2) return 'desktop'; else if (dt == 3) return 'ctv'; else if (dt == 4) return 'phone'; else if (dt == 5) return 'tablet'; else if (dt == 6) return 'connected_device'; else if (dt == 7) return 'set_top_box'; else return 'other';"
+                      }
+                    }
+                  }
+                },
+                {
+                  "ad_size": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('imp.video.w') && doc['imp.video.w'].size() > 0 && doc.containsKey('imp.video.h') && doc['imp.video.h'].size() > 0) { return doc['imp.video.w'].value + 'x' + doc['imp.video.h'].value; } else if (doc.containsKey('imp.banner.w') && doc['imp.banner.w'].size() > 0 && doc.containsKey('imp.banner.h') && doc['imp.banner.h'].size() > 0) { return doc['imp.banner.w'].value + 'x' + doc['imp.banner.h'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "device_or_user_id": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('app.publisher.id.keyword') && doc['app.publisher.id.keyword'].size() > 0) { if (doc.containsKey('device.ifa.keyword') && doc['device.ifa.keyword'].size() > 0) { return doc['device.ifa.keyword'].value; } else { return 'unknown'; } } else if (doc.containsKey('site.publisher.id.keyword') && doc['site.publisher.id.keyword'].size() > 0) { if (doc.containsKey('user.id.keyword') && doc['user.id.keyword'].size() > 0) { return doc['user.id.keyword'].value; } else { return 'unknown'; } } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "device_make": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('device.make.keyword') && doc['device.make.keyword'].size() > 0) { return doc['device.make.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "device_model": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('device.model.keyword') && doc['device.model.keyword'].size() > 0) { return doc['device.model.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "device_os": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('device.os.keyword') && doc['device.os.keyword'].size() > 0) { return doc['device.os.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "device_os_version": {
+                    "terms": {
+                      "script": {
+                        "lang": "painless",
+                        "source": "if (doc.containsKey('device.osv.keyword') && doc['device.osv.keyword'].size() > 0) { return doc['device.osv.keyword'].value; } else { return 'unknown'; }"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "aggs": {
+              "observedCPM": { "avg": { "field": "imp.bidfloor" } },
+              "min_bidfloor": { "min": { "field": "imp.bidfloor" } },
+              "max_bidfloor": { "max": { "field": "imp.bidfloor" } }
+            }
+          }
+        }
+      }
+    countryReport:
+        query: |-
+          {
+          "size": 0,
+          "query": {
+            "range": {
+              "@timestamp": {
+                "gte": "now-80m",
+                "lt": "now-20m",
+                "time_zone": "UTC"
+              }
+            }
+          },
+          "aggs": {
+            "by_exchange": {
+              "terms": {
+                "field": "exchange.keyword",
+                "size": 100
+              },
+              "aggs": {
+                "by_crid": {
+                  "terms": {
+                    "field": "crid.keyword",
+                    "size": 10000
+                  },
+                  "aggs": {
+                    "by_adztype": {
+                      "terms": {
+                        "field": "adztype.keyword",
+                        "size": 100
+                      },
+                      "aggs": {
+                        "by_adid": {
+                          "terms": {
+                            "field": "adid.keyword",
+                            "size": 10000
+                          },
+                          "aggs": {
+                            "by_country": {
+                              "terms": {
+                                "field": "country.keyword",
+                                "size": 1000
+                              },
+                              "aggs": {
+                                "by_city": {
+                                  "terms": {
+                                    "field": "city.keyword",
+                                    "size": 10000
+                                  },
+                                  "aggs": {
+                                    "wins_docs": {
+                                      "filter": {
+                                        "term": { "logtype.keyword": "wins" }
+                                      },
+                                         "aggs": {
+                                        "unique_wins": {
+                                        "cardinality": {
+                                        "field": "oidStr.keyword",
+                                        "precision_threshold": 40000
+                                        }
+                                         }
+                                          }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          }
+

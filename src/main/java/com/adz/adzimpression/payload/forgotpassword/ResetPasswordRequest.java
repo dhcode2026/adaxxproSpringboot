@@ -1,0 +1,12 @@
+package com.adz.adzimpression.payload.forgetpassword;
+
+import lombok.Data;
+
+@Data
+public class ResetPasswordRequest {
+
+    private String token;
+
+    private String password;
+
+}

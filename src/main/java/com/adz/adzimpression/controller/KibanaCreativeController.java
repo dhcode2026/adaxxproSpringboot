@@ -1,0 +1,25 @@
+package com.adz.adzimpression.controller;
+
+import com.adz.adzimpression.payload.kibanacreative.ApiRequestKibanaCreative;
+import com.adz.adzimpression.payload.kibanacreative.KibanaCreativeDTO;
+import com.adz.adzimpression.service.kibanacreative.KibanaCreativeService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+@CrossOrigin(origins = "*")
+@RestController
+@RequestMapping("/kibanaCreative")
+@RequiredArgsConstructor
+public class KibanaCreativeController {
+
+    private final KibanaCreativeService kibanaCreativeService;
+
+    @PostMapping("/getkibanaCreative")
+    public ResponseEntity<List<?>> getKibanaCreative(@RequestBody ApiRequestKibanaCreative request, HttpServletRequest header_request)
+    {
+        return ResponseEntity.ok(kibanaCreativeService.getKibanaCreative(request,header_request));
+    }
+}
