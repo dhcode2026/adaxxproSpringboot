@@ -36,10 +36,12 @@ public class CreativesServiceImpl implements CreativesService {
     private BannerVideosRepository bannerVideosRepository;
     private BannerNativeRepository bannerNativeRepository;
     private BannerImageRepository bannerImageRepository;
+    private BannerSizeRepository bannerSizeRepository;
     private Cdn77StorageService storageService;
     private CampaignRepository campaignRepository;
     private AuditLogServiceImpl auditLogServiceImpl;
     private SecurityRoleHelper roleHelper;
+    private AdminRepository adminRepository;
 
 
     @Override
@@ -61,6 +63,14 @@ public class CreativesServiceImpl implements CreativesService {
         else if (roleHelper.isAdvertiser())
         {
             List<InformationCreatives> informationCreatives=creativesRepository.findAllCreativeAdvertiserRecord(Long.valueOf(httpServletRequest.getHeader("userId")));
+            return buildResponse(200,informationCreatives,"Creatives data fetched successfully");
+        }
+        else if(roleHelper.isAccountManager()){
+
+            List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(httpServletRequest.getHeader("userId")));
+            List<Long> campaignIds =   campaignRepository.findCampaignIdsByAdvertiserIds(advertiser_id);
+
+            List<InformationCreatives> informationCreatives=creativesRepository.findAllCreativeAccountmanagerRecord(campaignIds, Long.valueOf(httpServletRequest.getHeader("userId")));
             return buildResponse(200,informationCreatives,"Creatives data fetched successfully");
         }
         else
@@ -138,6 +148,10 @@ public class CreativesServiceImpl implements CreativesService {
         Creatives creatives=mapper.map(apiRequestCreatives,Creatives.class);
         creatives.setBrands(brand);
 
+        if ("banner".equalsIgnoreCase(creatives.getType())) {
+            saveBannerSizeIfNotExists(creatives.getWidth(), creatives.getHeight());
+        }
+
         if(roleHelper.isAgency()) {
 
             creatives.setAgencyId(Long.valueOf(httpServletRequest.getHeader("userId")));
@@ -146,6 +160,9 @@ public class CreativesServiceImpl implements CreativesService {
         {
             creatives.setAdvertiserId(Long.valueOf(httpServletRequest.getHeader("userId")));
             creatives.setAgencyId(Long.valueOf(httpServletRequest.getHeader("agencyId")));
+        }
+        else if (roleHelper.isAccountManager()) {
+            creatives.setUserId(Long.valueOf(httpServletRequest.getHeader("userId")));
         }
         else if (!roleHelper.isSystemRole()) {
 
@@ -164,6 +181,18 @@ public class CreativesServiceImpl implements CreativesService {
         Creatives savedCreatives=creativesRepository.save(creatives);
         auditLogServiceImpl.auditlogsave("creative",savedCreatives.getCreativesId(), Long.valueOf(httpServletRequest.getHeader("userId")),"creative created",savedCreatives);
         return buildResponse(201,Collections.singletonList(mapToInfo(savedCreatives)),"Creatives data fetched successfully");
+    }
+
+    private void saveBannerSizeIfNotExists(Integer width, Integer height) {
+        if (width == null || height == null) {
+            return;
+        }
+        if (!bannerSizeRepository.existsByWidthAndHeight(width, height)) {
+            BannerSize bannerSize = new BannerSize();
+            bannerSize.setWidth(width);
+            bannerSize.setHeight(height);
+            bannerSizeRepository.save(bannerSize);
+        }
     }
 
     @Override

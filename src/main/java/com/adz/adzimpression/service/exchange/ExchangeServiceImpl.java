@@ -50,7 +50,9 @@ public class ExchangeServiceImpl implements ExchangeService {
         if (exchangeRepository.existsByExchangeIKey(apiRequestExchange.getExchangeIKey())) {
             throw new ResourceAlreadyExistsException(409, "Exchange IKey already exists");
         }
-        Exchange savedExchange=exchangeRepository.save(mapper.map(apiRequestExchange, Exchange.class));
+        Exchange exchange = mapper.map(apiRequestExchange, Exchange.class);
+        exchange.setExchangeUniqueId(exchangeRepository.findNextExchangeUniqueId());
+        Exchange savedExchange = exchangeRepository.save(exchange);
         auditLogService.auditlogsave("Exchange",savedExchange.getExchangeId(), Long.valueOf(header.getHeader("userId")),"created",apiRequestExchange);
         return buildResponse(201,Collections.singletonList(mapToInfo(savedExchange)),"Exchange created successfully.");
     }
@@ -58,6 +60,11 @@ public class ExchangeServiceImpl implements ExchangeService {
     @Override
     public long getExchangeId() {
         return exchangeRepository.findExchangeId();
+    }
+
+    @Override
+    public long getExchangeUniqueId() {
+        return exchangeRepository.findNextExchangeUniqueId();
     }
 
     private ApiResponseExchange buildResponse(int statusCode, List<InformationExchange> data, String message)

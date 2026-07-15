@@ -13,6 +13,12 @@ public interface ExchangeRepository extends JpaRepository<Exchange,Long> {
 """,nativeQuery = true)
     long findExchangeId();
 
+    @Query(value = """
+     select COALESCE(max(exchange_unique_id), 999) + 1 from exchange
+""",nativeQuery = true)
+    long findNextExchangeUniqueId();
+
+
     boolean existsByName(String name);
     boolean existsByExchangeEKey(String exchangeEKey);
     boolean existsByExchangeIKey(String exchangeIKey);

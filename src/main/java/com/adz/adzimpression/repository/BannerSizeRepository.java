@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface BannerSizeRepository extends JpaRepository<BannerSize, Long> {
+    boolean existsByWidthAndHeight(Integer width, Integer height);
 }

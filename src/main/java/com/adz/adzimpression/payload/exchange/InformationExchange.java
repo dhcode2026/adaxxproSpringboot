@@ -12,6 +12,7 @@ import java.util.Date;
 public class InformationExchange implements Serializable {
 
     private Long exchangeId;
+    private Long exchangeUniqueId;
     private String name;
     private String exchangeEKey;
     private String exchangeIKey;

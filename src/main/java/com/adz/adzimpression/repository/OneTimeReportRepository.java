@@ -14,75 +14,24 @@ public interface OneTimeReportRepository extends JpaRepository<OneTimeReport, Lo
 
     @Query(value = """
 
-           SELECT
-                a.id,
-                a.name,
-                a.ad_domain,
-                a.page_position,
-                b.impressions_won,
-                b.total_clicks,
-                b.ctr,
-                MAX(b.total_spend),
-                c.media_spend,
-                MAX(b.conversion),
-                v.start_count_sum,
-                v.percent25_sum,
-                v.percent50_sum,
-                v.percent75_sum,
-                v.complete_count_sum
-            
-            FROM campaigns AS a
-            
-            LEFT JOIN kibana_formula_archive AS b
-                ON a.id = b.campaign_id
-                AND b.created_at BETWEEN CAST(:startDate AS DATE)
-                                 AND CAST(:endDate AS DATE)
-            
-            LEFT JOIN kibana_formula AS c
-                ON c.campaign_id = a.id
-                AND c.created_at  BETWEEN CAST(:startDate AS DATE)
-                                 AND CAST(:endDate AS DATE)
-            
-            LEFT JOIN (
-                SELECT\s
-                    campaign_id,
-            
-                    SUM(start_count) AS start_count_sum,
-                    SUM(percent25) AS percent25_sum,
-                    SUM(percent50) AS percent50_sum,
-                    SUM(percent75) AS percent75_sum,
-                    SUM(complete_count) AS complete_count_sum
-            
-                FROM public.kibana_video_event_report
-            
-                WHERE created_at  BETWEEN CAST(:startDate AS DATE)
-                                 AND CAST(:endDate AS DATE)
-            
-                GROUP BY campaign_id
-            
-            ) AS v
-                ON v.campaign_id = a.id
-            
-                WHERE a.id IN (:campaignIds)
-            
-            GROUP BY
-                a.id,
-                a.name,
-                a.ad_domain,
-                a.page_position,
-                a.campaign_type,
-            
-                b.impressions_won,
-                b.total_clicks,
-                b.ctr,
-            
-                c.media_spend,
-            
-                v.start_count_sum,
-                v.percent25_sum,
-                v.percent50_sum,
-                v.percent75_sum,
-                v.complete_count_sum;
+           SELECT a.id,a.name,a.ad_domain,a.page_position,b.impressions_won,b.total_clicks,b.ctr,
+            Sum(b.total_spend)as totalspend,Sum(b.media_spend) as mediaspend,Sum(b.conversion) as conversion,
+             v.start_count_sum,v.percent25_sum,v.percent50_sum,v.percent75_sum,v.complete_count_sum
+           FROM campaigns AS a
+          LEFT JOIN kibana_formula_archive AS b ON a.id = b.campaign_id
+             AND b.created_at BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
+          LEFT JOIN kibana_formula AS c ON c.campaign_id = a.id
+             AND c.created_at BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
+          LEFT JOIN (
+             SELECT
+                 campaign_id, SUM(start_count) AS start_count_sum, SUM(percent25) AS percent25_sum,SUM(percent50) AS percent50_sum,
+                 SUM(percent75) AS percent75_sum,SUM(complete_count) AS complete_count_sum
+          FROM public.kibana_video_event_report
+          WHERE created_at BETWEEN CAST(:startDate AS DATE) AND CAST(:endDate AS DATE)
+          GROUP BY campaign_id) AS v ON v.campaign_id = a.id
+          WHERE a.id IN (:campaignIds)
+          GROUP BY a.id,a.name,a.ad_domain,a.page_position,a.campaign_type,b.impressions_won,b.total_clicks,b.ctr,c.media_spend,
+                 v.start_count_sum,v.percent25_sum,v.percent50_sum,v.percent75_sum,v.complete_count_sum;
     """,
             nativeQuery = true
     )

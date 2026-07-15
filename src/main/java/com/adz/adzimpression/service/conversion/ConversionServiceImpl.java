@@ -5,6 +5,7 @@ import com.adz.adzimpression.model.Conversion;
 import com.adz.adzimpression.model.ConversionCategory;
 import com.adz.adzimpression.model.ResourceType;
 import com.adz.adzimpression.payload.conversion.*;
+import com.adz.adzimpression.repository.AdminRepository;
 import com.adz.adzimpression.repository.ConversionCategoryRepository;
 import com.adz.adzimpression.repository.ConversionRepository;
 import com.adz.adzimpression.security.service.SecurityRoleHelper;
@@ -33,6 +34,7 @@ public class ConversionServiceImpl implements ConversionService {
     private  ConversionCategoryRepository conversionCategoryRepository;
     private  SecurityRoleHelper roleHelper;
     private  AuditLogServiceImpl auditLogServiceImpl;
+    private  AdminRepository adminRepository;
 
     @Override
     public ApiResponseConversion getAllConversion(HttpServletRequest httpServletRequest) {
@@ -56,7 +58,14 @@ public class ConversionServiceImpl implements ConversionService {
             List<InformationConversion> informationConversions=conversionRepository.findAllAdvertiserRecord(Long.valueOf(httpServletRequest.getHeader("userId")));
             return buildResponse(200,informationConversions,"Conversions fetched successfully");
         }
+        else if(roleHelper.isAccountManager())
+        {
+            List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(httpServletRequest.getHeader("userId")));
 
+            List<InformationConversion> informationConversions = conversionRepository.findAllAccountManagerRecord(Long.valueOf(httpServletRequest.getHeader("userId")),advertiser_id);
+            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+        }
         else
         {
             if(httpServletRequest.getHeader("advertiserId")!=null)
@@ -86,6 +95,10 @@ public class ConversionServiceImpl implements ConversionService {
         {
             conversion.setAdvertiserId(Long.valueOf(httpServletRequest.getHeader("userId")));
             conversion.setAgencyId(Long.valueOf(httpServletRequest.getHeader("agencyId")));
+        }
+        else if(roleHelper.isAccountManager()){
+
+            conversion.setUserId(Long.valueOf(httpServletRequest.getHeader("userId")));
         }
         else if (!roleHelper.isSystemRole()) {
 

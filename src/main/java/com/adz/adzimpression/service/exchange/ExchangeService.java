@@ -8,5 +8,6 @@ public interface ExchangeService {
     ApiResponseExchange getAllExchange();
 
     long getExchangeId();
+    long getExchangeUniqueId();
     ApiResponseExchange createExchange(ApiRequestExchange apiRequestExchange, HttpServletRequest header);
 }

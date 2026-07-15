@@ -148,7 +148,7 @@ WHERE a.account_manager_id = :userId
     List<AdvertiserListResponse> findAdvertiserByAccountManagerId(@Param("userId") Long userId);
 
     @Query(value = """
-SELECT a.user_id, 
+SELECT a.user_id
 FROM admin a
 WHERE a.account_manager_id = :userId
 """, nativeQuery = true)

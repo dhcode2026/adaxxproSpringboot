@@ -116,7 +116,7 @@ public class BillingServiceImpl implements BillingService {
         rejectedBillingHistory.setStatusUpdatedBy(billingHistoryRepository.findEmailByUserId(Long.valueOf(httpServletRequest.getHeader("userId"))));
         rejectedBillingHistory.setFundAdd(billingHistoryPending.getFundAdd());
         rejectedBillingHistory.setUserName(userRepository.findUsersEmail(request.getUserId()));
-        rejectedBillingHistory.setAvailableFund(billingHistoryPending.getFundAdd());
+        billingHistoryRepository.save(rejectedBillingHistory);
 
 
 

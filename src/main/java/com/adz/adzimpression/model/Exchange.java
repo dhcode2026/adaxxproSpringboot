@@ -18,6 +18,7 @@ public class Exchange {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long exchangeId;
+    private Long exchangeUniqueId;
     private String name;
     private String exchangeEKey;
     private String exchangeIKey;

@@ -31,6 +31,12 @@ public class ExchangeController {
         return ResponseEntity.ok(exchangeService.getExchangeId());
     }
 
+    @GetMapping("/getExchangeUniqueId")
+    public ResponseEntity<Long> getExchangeUniqueId()
+    {
+        return ResponseEntity.ok(exchangeService.getExchangeUniqueId());
+    }
+
     @PostMapping("/createExchange")
     public ResponseEntity<ApiResponseExchange> createExchange(@RequestBody ApiRequestExchange apiRequestExchange, HttpServletRequest header)
     {

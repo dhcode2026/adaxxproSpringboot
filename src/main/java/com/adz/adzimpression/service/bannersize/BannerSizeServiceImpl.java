@@ -48,8 +48,30 @@ public class BannerSizeServiceImpl implements BannerSizeService{
         BannerSize bannerSize=modelMapper.map(apiRequestBannerSize,BannerSize.class);
         BannerSize savedBannerSize=bannerSizeRepository.save(bannerSize);
 
-        auditLogService.auditlogsave("BannerSize",savedBannerSize.getId(), Long.valueOf(header.getHeader("userId")),"Created",apiRequestBannerSize);
+        Long userId = parseUserIdFromHeader(header);
+        auditLogService.auditlogsave("BannerSize",savedBannerSize.getId(), userId,"Created",apiRequestBannerSize);
 
         return buildResponse(201,Collections.singletonList(mapToInfo(savedBannerSize)),"bannerSize created successfully");
+    }
+
+    private Long parseUserIdFromHeader(HttpServletRequest header) {
+        if (header == null) {
+            return null;
+        }
+
+        String userIdHeader = header.getHeader("userId");
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            userIdHeader = header.getHeader("user_id");
+        }
+
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            return null;
+        }
+
+        try {
+            return Long.valueOf(userIdHeader.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

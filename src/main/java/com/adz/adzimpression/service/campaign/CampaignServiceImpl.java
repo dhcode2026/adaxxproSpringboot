@@ -81,6 +81,17 @@ public class CampaignServiceImpl implements CampaignService {
             map.put("message","campaign data fetched successfully");
             return map;
         }
+        else if(roleHelper.isAccountManager()){
+
+          List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(request.getHeader("userId")));
+
+            List<CampaignReportDto> informationCampaigns=campaignRepository.findAllCampaignAccountManager(Long.valueOf(request.getHeader("userId")), advertiser_id);
+            HashMap<Object,Object> map=new HashMap<>();
+            map.put("Status",200);
+            map.put("data",informationCampaigns);
+            map.put("message","campaign data fetched successfully");
+            return map;
+        }
         else
         {
             if(request.getHeader("advertiserId")!=null) {
@@ -181,6 +192,35 @@ public class CampaignServiceImpl implements CampaignService {
                         campaignApiRequest.getStartDate(),
                         campaignApiRequest.getEndDate(),
                         Long.valueOf(request.getHeader("userId"))
+                );
+            }
+            HashMap<Object,Object> map=new HashMap<>();
+            map.put("Status",200);
+            map.put("data",informationCampaigns);
+            map.put("message","campaign data fetched successfully");
+            return map;
+        } else if (roleHelper.isAccountManager()) {
+
+            List<CampaignReportDto> informationCampaigns;
+            List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(request.getHeader("userId")));
+
+
+            if (campaignApiRequest.getCampaignId() != null
+                    && !campaignApiRequest.getCampaignId().isEmpty()) {
+
+                informationCampaigns = campaignRepository.AcountmanagerCampaingWithID(
+                        campaignApiRequest.getCampaignId(),
+                        campaignApiRequest.getStartDate(),
+                        campaignApiRequest.getEndDate()
+                );
+
+            } else {
+
+                informationCampaigns = campaignRepository.findAllCampaignAccountManagerWithDate(
+                        Long.valueOf(request.getHeader("userId")),
+                        advertiser_id,
+                        campaignApiRequest.getStartDate(),
+                        campaignApiRequest.getEndDate()
                 );
             }
             HashMap<Object,Object> map=new HashMap<>();

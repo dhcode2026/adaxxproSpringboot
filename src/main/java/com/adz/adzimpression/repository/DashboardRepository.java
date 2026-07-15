@@ -15,17 +15,20 @@ import java.util.List;
 public interface DashboardRepository extends JpaRepository<KibanaFormulaArchive, Long> {
 
     @Query(value = """
-            SELECT k.exchange AS exchangeName, COALESCE(SUM(k.total_win), 0)::bigint AS totalImpressions,
-             COALESCE(SUM(k.total_clicks), 0)::bigint AS totalClicks, COALESCE(SUM(k.total_spend), 0) AS totalSpend, COALESCE(SUM(k.conversion), 0)::bigint AS totalConversion,
-             CASE  WHEN COALESCE(SUM(k.total_win), 0) = 0 THEN 0::numeric
-                                ELSE ROUND((COALESCE(SUM(k.total_clicks), 0) * 100.0 / SUM(k.total_win))::numeric, 2 )
-                            END AS totalCtr
-             FROM kibana_formula_archive k WHERE k.date BETWEEN :startDate AND :endDate GROUP BY k.exchange
+            SELECT k.exchange AS exchangeName,e.exchange_unique_id AS exchangeUniqueId,
+            COALESCE(SUM(k.total_win), 0)::bigint AS totalImpressions,COALESCE(SUM(k.total_clicks), 0)::bigint AS totalClicks,
+            COALESCE(SUM(k.total_spend), 0) AS totalSpend,COALESCE(SUM(k.conversion), 0)::bigint AS totalConversion,
+            CASE WHEN COALESCE(SUM(k.total_win), 0) = 0 THEN 0::numeric
+            ELSE ROUND((COALESCE(SUM(k.total_clicks), 0) * 100.0 / SUM(k.total_win))::numeric,2) END AS totalCtr
+            FROM kibana_formula_archive k
+            LEFT JOIN public.exchange e ON TRIM(LOWER(e.name)) = TRIM(LOWER(k.exchange))
+            WHERE k.date BETWEEN :startDate AND :endDate
+            GROUP BY k.exchange,e.exchange_unique_id;
             """, nativeQuery = true)
     List<ExchangeNameBasedResponse> dashboard(Date startDate, Date endDate);
 
     @Query(value = """
-            SELECT max(c.created_at) AS date ,  max(k.campaign_id  ) AS campaignId, max(c.name) as campaignName, max(k.total_spend) as totalSpend,
+            SELECT max(k.date) AS date ,  max(k.campaign_id  ) AS campaignId, max(c.name) as campaignName, max(k.total_spend) as totalSpend,
             SUM(k.total_clicks) AS totalClicks,SUM(k.conversion) AS totalConversion,SUM(k.total_win) AS totalImpressions,
             CASE WHEN SUM(k.total_win) = 0 THEN 0 ELSE ROUND((SUM(k.total_clicks) * 100.0 / SUM(k.total_win))::numeric,2)
             END AS totalCtr
