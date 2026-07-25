@@ -5,7 +5,7 @@ import com.adz.adzimpression.payload.conversionevent.ApiResponseConversionEvent;
 import jakarta.servlet.http.HttpServletRequest;
 
 public interface ConversionEventService {
-    ApiResponseConversionEvent getAllConversionEvent(ApiRequestConversionEvent request);
+    ApiResponseConversionEvent getAllConversionEvent(ApiRequestConversionEvent request,HttpServletRequest header);
 
     ApiResponseConversionEvent createConversionEvent(ApiRequestConversionEvent request, HttpServletRequest header);
 

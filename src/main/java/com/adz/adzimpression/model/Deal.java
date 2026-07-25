@@ -6,9 +6,11 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -41,6 +43,8 @@ public class Deal implements Serializable {
     private List<String> deviceTypes;
     private List<String> inventoryTypes;
     private List<String> formats;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
     @OneToMany(mappedBy = "deal",cascade = CascadeType.ALL,orphanRemoval = true)
     @JsonManagedReference

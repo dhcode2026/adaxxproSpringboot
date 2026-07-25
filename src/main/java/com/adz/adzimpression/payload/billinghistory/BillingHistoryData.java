@@ -10,4 +10,12 @@ import java.util.List;
 public class BillingHistoryData {
 
     private List<InformationBillingHistory>  informationBillingHistory;
+    private Integer page;
+    private Integer size;
+    private Long totalRows;
+    private Long totalPages;
+
+    public BillingHistoryData(List<InformationBillingHistory> informationBillingHistory) {
+        this.informationBillingHistory = informationBillingHistory;
+    }
 }

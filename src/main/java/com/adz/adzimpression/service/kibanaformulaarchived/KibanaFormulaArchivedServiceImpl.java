@@ -8,6 +8,11 @@ import com.adz.adzimpression.security.service.SecurityRoleHelper;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import java.util.*;
@@ -33,6 +38,10 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
     }
 
     @Override
+    @Cacheable(
+            value = "KibanaFormulaArchived",
+            key ="'all'"
+    )
     public ApiResponseKibanaFormulaArchived getAllKibanaFormula() {
 
         List<InformationKibanaFormulaArchived> informationKibanaFormulaArchiveds =kibanaFormulaArchiveRepository.findAll()
@@ -41,95 +50,104 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
     }
 
     @Override
-    public List<SummaryDailyDTO> getKibanaFormulaArchivedFilter(ApiRequestKibanaFormulaArchived request) {
+    public Page<SummaryDailyDTO> getKibanaFormulaArchivedFilter(ApiRequestKibanaFormulaArchived request, int page, int size) {
+
+        System.out.println("page = " + page);
+        System.out.println("size = " + size);
+        Pageable pageable = PageRequest.of(page, size);
+
         List<String> allowedRoles = List.of("ROLE_SUPER_ADMIN", "ROLE_MASTER_ADMIN");
         List<String> roles = request.getUserRole();
         boolean hasAccess = roles.stream().anyMatch(allowedRoles::contains);
         if(hasAccess && request.getBrandId()!=null && request.getBrandId().isEmpty()) {
 
             if(request.getStartDate()!=null && request.getEndDate()!=null) {
-                return kibanaFormulaArchiveRepository.findBrandSummaryByDate(request.getStartDate(), request.getEndDate());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByDate(request.getStartDate(), request.getEndDate(), pageable);
             }
-            return kibanaFormulaArchiveRepository.findBrandSummary();
+            return kibanaFormulaArchiveRepository.findBrandSummary(pageable);
         }
         else if(hasAccess && request.getBrandId()!=null && !request.getBrandId().isEmpty() && request.getGroupId().isEmpty() && request.getCampaignId().isEmpty())
         {
 
             if(request.getStartDate()!=null && request.getEndDate()!=null)
             {
-                return kibanaFormulaArchiveRepository.findBrandSummaryByBrandByDate(request.getBrandId(), request.getStartDate(), request.getEndDate());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByBrandByDate(request.getBrandId(), request.getStartDate(), request.getEndDate(),pageable);
             }
 
-            return kibanaFormulaArchiveRepository.findBrandSummaryByBrand(request.getBrandId());
+            return kibanaFormulaArchiveRepository.findBrandSummaryByBrand(request.getBrandId(),pageable);
         }
         else if(hasAccess && request.getBrandId()!=null && !request.getBrandId().isEmpty() && !request.getGroupId().isEmpty() && request.getCampaignId().isEmpty())
         {
             if(request.getStartDate()!=null && request.getEndDate()!=null)
             {
-                return kibanaFormulaArchiveRepository.findBrandSummaryByGroupByDate(request.getGroupId(), request.getStartDate(), request.getEndDate());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByGroupByDate(request.getGroupId(), request.getStartDate(), request.getEndDate(),pageable);
             }
-            return kibanaFormulaArchiveRepository.findBrandSummaryByGroup(request.getGroupId());
+            return kibanaFormulaArchiveRepository.findBrandSummaryByGroup(request.getGroupId(),pageable);
         }
         else if(hasAccess && request.getBrandId()!=null && !request.getBrandId().isEmpty() && !request.getGroupId().isEmpty() && !request.getCampaignId().isEmpty())
         {
 
             if(request.getStartDate()!=null && request.getEndDate()!=null)
             {
-                return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDate(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDate(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
             }
-            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaign(request.getCampaignId());
+            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaign(request.getCampaignId(),pageable);
         }
         else {
             if(request.getBrandId()!=null && request.getBrandId().isEmpty()) {
 
                 if(request.getStartDate()!=null && request.getEndDate()!=null)
                 {
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByUserByDate(request.getUserId(), request.getStartDate(), request.getEndDate());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByUserByDate(request.getUserId(), request.getStartDate(), request.getEndDate(),pageable);
                 }
-                return kibanaFormulaArchiveRepository.findBrandSummaryByUser(request.getUserId());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByUser(request.getUserId(),pageable);
             }
 
             else if(request.getGroupId()!=null && !request.getGroupId().isEmpty() && request.getCampaignId().isEmpty()) {
 
                 if(request.getStartDate()!=null && request.getEndDate()!=null)
                 {
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByGroupByDate(request.getGroupId(), request.getStartDate(), request.getEndDate());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByGroupByDate(request.getGroupId(), request.getStartDate(), request.getEndDate(),pageable);
                 }
-                return kibanaFormulaArchiveRepository.findBrandSummaryByGroup(request.getGroupId());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByGroup(request.getGroupId(),pageable);
             }
             else if(request.getCampaignId()!=null && !request.getCampaignId().isEmpty() ) {
 
                 if(request.getStartDate()!=null && request.getEndDate()!=null)
                 {
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDate(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDate(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                 }
-                return kibanaFormulaArchiveRepository.findBrandSummaryByCampaign(request.getCampaignId());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByCampaign(request.getCampaignId(),pageable);
             }
             else {
 
                 if(request.getStartDate()!=null && request.getEndDate()!=null)
                 {
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByBrandByDate(request.getBrandId(), request.getStartDate(), request.getEndDate());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByBrandByDate(request.getBrandId(), request.getStartDate(), request.getEndDate(),pageable);
                 }
-                return kibanaFormulaArchiveRepository.findBrandSummaryByBrand(request.getBrandId());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByBrand(request.getBrandId(),pageable);
             }
-
         }
     }
 
+
+
     @Override
-    public List<SummaryDailyDTO> getKibanaFormulaArchivedFilterDetails(ApiRequestKibanaFormulaArchived request, HttpServletRequest header_request) {
+    public Page<SummaryDailyDTO> getKibanaFormulaArchivedFilterDetails(ApiRequestKibanaFormulaArchived request, HttpServletRequest header_request,int page, int size) {
 
         Campaign campaign=findByIdOrThrow( request.getCampaignId().get(0));
+
+        Pageable pageable = PageRequest.of(page, size);
+
 
         if(roleHelper.isSuperAdmin()){
             if(request.getCampaignId()!=null && !request.getCampaignId().isEmpty() ) {
 
                 if(request.getStartDate()!=null && request.getEndDate()!=null)
                 {
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                 }
-                return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
             }
 
             throw new AccessDeniedException("Access denied");
@@ -142,9 +160,9 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
                     if(request.getStartDate()!=null && request.getEndDate()!=null)
                     {
-                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                     }
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
                 }
 
                 throw new AccessDeniedException("Access denied");
@@ -158,9 +176,9 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
                     if(request.getStartDate()!=null && request.getEndDate()!=null)
                     {
-                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                     }
-                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                    return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
                 }
 
                 throw new AccessDeniedException("Access denied");
@@ -175,9 +193,9 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
                         if(request.getStartDate()!=null && request.getEndDate()!=null)
                         {
-                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                         }
-                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
                     }
 
                     throw new AccessDeniedException("Access denied");
@@ -188,9 +206,9 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
                         if(request.getStartDate()!=null && request.getEndDate()!=null)
                         {
-                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                         }
-                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
                     }
 
                     throw new AccessDeniedException("Access denied");
@@ -204,9 +222,9 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
                         if(request.getStartDate()!=null && request.getEndDate()!=null)
                         {
-                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                         }
-                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
                     }
 
                     throw new AccessDeniedException("Access denied");
@@ -217,12 +235,11 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
                         if(request.getStartDate()!=null && request.getEndDate()!=null)
                         {
-                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
+                            return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate(),pageable);
                         }
-                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
+                        return kibanaFormulaArchiveRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId(),pageable);
                     }
-
-                    return List.of();
+                    return new PageImpl<>(Collections.emptyList(), pageable, 0);
                 }
                 else
                 {
@@ -232,11 +249,12 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
 
         }
 
-        return List.of();
+        return new PageImpl<>(Collections.emptyList(), pageable, 0);
     }
 
     @Override
     public List<SummaryHourlyDTO> getKibanaFormulaHourlyFilter(ApiRequestKibanaFormulaArchived request,HttpServletRequest header_request) {
+
 
         Campaign campaign = findByIdOrThrow(request.getCampaignId().get(0));
 
@@ -245,7 +263,6 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
                 if (request.getStartDate() != null && request.getEndDate() != null) {
                     return kibanaFormulaHourlyFilterRepository.findBrandSummaryByCampaignByDateByDetails(request.getCampaignId(), request.getStartDate(), request.getEndDate());
                 } else {
-
                     return kibanaFormulaHourlyFilterRepository.findBrandSummaryByCampaignByDetails(request.getCampaignId());
                 }
 
@@ -409,7 +426,8 @@ public class KibanaFormulaArchivedServiceImpl implements KibanaFormulaArchivedSe
         }
 
 
-        return List.of();
+      return List.of();
+
     }
     private Campaign findByIdOrThrow(Long id)
     {

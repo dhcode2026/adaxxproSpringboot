@@ -5,5 +5,9 @@ import com.adz.adzimpression.payload.publishinventoryarchive.ApiResponsePublishI
 
 public interface PublishInventoryArchiveService {
 
-    ApiResponsePublishInventoryArchive getAllPublishInventoryArchive(ApiRequestPublishInventoryArchived apiRequestPublishInventoryArchived);
+    ApiResponsePublishInventoryArchive getAllPublishInventoryArchive(
+            ApiRequestPublishInventoryArchived apiRequestPublishInventoryArchived,
+            Integer page,
+            Integer size);
+
 }

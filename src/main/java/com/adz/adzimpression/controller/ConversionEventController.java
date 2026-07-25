@@ -17,9 +17,9 @@ public class ConversionEventController {
     private final ConversionEventService conversionEventService;
 
     @PostMapping("/getAllConversionEvent")
-    public ResponseEntity<ApiResponseConversionEvent> getAllConversionEvent(@RequestBody ApiRequestConversionEvent request)
+    public ResponseEntity<ApiResponseConversionEvent> getAllConversionEvent(@RequestBody ApiRequestConversionEvent request,HttpServletRequest header)
     {
-        return ResponseEntity.ok(conversionEventService.getAllConversionEvent(request));
+        return ResponseEntity.ok(conversionEventService.getAllConversionEvent(request,header));
     }
 
     @PostMapping("/createConversionEvent")

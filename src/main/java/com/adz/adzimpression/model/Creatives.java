@@ -149,5 +149,6 @@ public class Creatives implements Serializable {
     @JsonBackReference
     @JoinColumn(name = "brand_id")
     private Brand brands;
+    private String creativePath;
 
 }

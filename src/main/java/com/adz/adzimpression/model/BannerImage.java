@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -50,6 +51,7 @@ public class BannerImage implements Serializable {
     private BigDecimal hourlyBudget;
     private BigDecimal dailyCost;
     private Integer targetId;
+    @CreationTimestamp
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String name;

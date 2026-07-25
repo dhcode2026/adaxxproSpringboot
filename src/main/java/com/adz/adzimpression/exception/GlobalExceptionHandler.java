@@ -212,12 +212,12 @@ public class GlobalExceptionHandler {
         Map<String, Object> response = new HashMap<>();
         response.put("status", exception.getStatus());
         response.put("message", exception.getMessage());
-        return new ResponseEntity<>(response,HttpStatus.CONFLICT);
+        return new ResponseEntity<>(response,HttpStatus.OK);
     }
 
     @ExceptionHandler(CustomAccessDeniedException.class)
     public ResponseEntity<?> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        return ResponseEntity.status(HttpStatus.OK)
                 .body(ex.getMessage());
     }
 

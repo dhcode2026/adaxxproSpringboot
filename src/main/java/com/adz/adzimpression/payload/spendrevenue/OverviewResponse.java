@@ -31,21 +31,6 @@ public class OverviewResponse {
     public static class Exchange {
         private String exchange;
         private Summary summary = new Summary();
-        private List<Country> countries = new ArrayList<>();
-
-        @JsonIgnore
-        public void accumulate(Summary other) {
-            this.summary.add(other);
-        }
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    public static class Country {
-        private String country;
-        private Summary summary = new Summary();
         private List<Campaign> campaigns = new ArrayList<>();
 
         @JsonIgnore
@@ -103,6 +88,7 @@ public class OverviewResponse {
         private BigDecimal revenue = BigDecimal.ZERO;
         private BigDecimal cost_per_conversion;
         private BigDecimal revenue_per_conversion;
+        private BigDecimal clicks = BigDecimal.ZERO;
 
         @JsonIgnore
         private BigDecimal totalConversions = BigDecimal.ZERO;
@@ -112,12 +98,14 @@ public class OverviewResponse {
             this.spend = this.spend.add(nullToZero(other.spend));
             this.revenue = this.revenue.add(nullToZero(other.revenue));
             this.totalConversions = this.totalConversions.add(nullToZero(other.totalConversions));
+            this.clicks = this.clicks.add(nullToZero(other.clicks));
         }
 
         public void addValues(BigDecimal spend, BigDecimal revenue, BigDecimal conversions) {
             this.spend = this.spend.add(nullToZero(spend));
             this.revenue = this.revenue.add(nullToZero(revenue));
             this.totalConversions = this.totalConversions.add(nullToZero(conversions));
+            this.clicks = this.clicks.add(nullToZero(conversions));
         }
 
         public void finalizeMetrics() {
@@ -143,6 +131,6 @@ public class OverviewResponse {
         private BigDecimal revenue = BigDecimal.ZERO;
         private BigDecimal cost_per_conversion;
         private BigDecimal revenue_per_conversion;
+        private BigDecimal clicks = BigDecimal.ZERO;
     }
 }
-

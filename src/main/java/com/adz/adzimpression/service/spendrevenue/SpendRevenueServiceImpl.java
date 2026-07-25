@@ -1,131 +1,224 @@
 package com.adz.adzimpression.service.spendrevenue;
 
+import com.adz.adzimpression.exception.ResourceNotFoundException;
+import com.adz.adzimpression.model.Campaign;
+import com.adz.adzimpression.model.ResourceType;
 import com.adz.adzimpression.payload.spendrevenue.ApiSpendAndRevenueRequest;
 import com.adz.adzimpression.payload.spendrevenue.OverviewResponse;
+import com.adz.adzimpression.repository.CampaignRepository;
 import com.adz.adzimpression.repository.SpendRevenueRepository;
+import com.adz.adzimpression.repository.UserRepository;
+import com.adz.adzimpression.security.service.SecurityRoleHelper;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class SpendRevenueServiceImpl implements SpendRevenueService {
 
     private final SpendRevenueRepository repository;
+    private final CampaignRepository campaignRepository;
+    private final SecurityRoleHelper roleHelper;
+    private final UserRepository userRepository;
+
+    private static final Logger logger = LoggerFactory.getLogger(SpendRevenueServiceImpl.class);
 
     @Override
     public OverviewResponse spendrevenue(ApiSpendAndRevenueRequest request) {
-        String start = request.getStartDate();
-        String end = request.getEndDate();
-        List<Object[]> rows = repository.findSpendRevenue(start, end);
+        return null;
+    }
+
+    @Override
+    public OverviewResponse spendrevenue(ApiSpendAndRevenueRequest request, HttpServletRequest header_request) {
+
+        logger.info("SpendRevenue request received for userId: {}, startDate: {}, endDate: {}",
+                request.getUserId(), request.getStartDate(), request.getEndDate());
+
+        Long roleId = userRepository.findRoleByUserId(request.getUserId());
+
+        List<Object[]> exchangeRows = repository.findSpendRevenue(request.getStartDate(), request.getEndDate());
 
         OverviewResponse out = new OverviewResponse();
-        // ensure overview and exchanges list are initialized to avoid NPEs
-        if (out.getOverview() == null) {
-            out.setOverview(new OverviewResponse.Overview());
+        out.setOverview(new OverviewResponse.Overview());
+        out.getOverview().setExchanges(new ArrayList<>());
+
+        List<OverviewResponse.Campaign> campaigns_new = new ArrayList<>();
+
+        for (Object[] exRow : exchangeRows) {
+
+            String exchangeName = toStringSafe(exRow[0]);
+
+            OverviewResponse.Exchange exch = new OverviewResponse.Exchange(exchangeName, new OverviewResponse.Summary(), null);
+            exch.setCampaigns(new ArrayList<>());
+
+            List<Object[]> campaignRows = repository.findCampaignSpendRevenue(
+                    request.getStartDate(),
+                    request.getEndDate(),
+                    exchangeName
+            );
+
+            logger.info("Query: findCampaignSpendRevenue | params: [startDate={}, endDate={}, exchangeName={}] | returned: {} records | data: {}",
+                    request.getStartDate(),
+                    request.getEndDate(),
+                    exchangeName,
+                    campaignRows.size(),
+                    campaignRows);
+
+            switch (roleId.intValue()) {
+
+                case 1 -> {
+                    for (Object[] campRow : campaignRows) {
+                        OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                        exch.getCampaigns().add(camp);
+                        exch.accumulate(camp.getSummary());
+                    }
+                }
+
+                case 2 -> {
+                    for (Object[] campRow : campaignRows) {
+                        Long campaignId = toLongSafe(campRow[0]);
+                        Campaign agency_campaign = findByIdOrThrow(campaignId);
+
+                        if (roleHelper.validateAccess(agency_campaign.getAgencyId(), Long.valueOf(request.getUserId()))) {
+                            OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                            campaigns_new.add(camp);
+                        }
+                    }
+                    exch.setCampaigns(new ArrayList<>(campaigns_new));
+                    exch.getCampaigns().forEach(c -> exch.accumulate(c.getSummary()));
+                    campaigns_new.clear();
+                }
+
+                case 3 -> {
+                    for (Object[] campRow : campaignRows) {
+                        Long campaignId = toLongSafe(campRow[0]);
+                        Campaign agency_campaign = findByIdOrThrow(campaignId);
+
+                        if (roleHelper.validateAccess(agency_campaign.getAdvertiserId(), Long.valueOf(request.getUserId()))) {
+                            OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                            campaigns_new.add(camp);
+                        }
+                    }
+                    exch.setCampaigns(new ArrayList<>(campaigns_new));
+                    exch.getCampaigns().forEach(c -> exch.accumulate(c.getSummary()));
+                    campaigns_new.clear();
+                }
+
+                default -> {
+                    for (Object[] campRow : campaignRows) {
+                        Long campaignId = toLongSafe(campRow[0]);
+                        Campaign agency_campaign = findByIdOrThrow(campaignId);
+
+                        if (header_request.getHeader("advertiserId") != null) {
+                            if (roleHelper.validateAccess(agency_campaign.getUserId(), Long.valueOf(header_request.getHeader("userId")))) {
+                                OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                                campaigns_new.add(camp);
+                            } else if (roleHelper.validateAccess(agency_campaign.getAdvertiserId(), Long.valueOf(header_request.getHeader("advertiserId")))) {
+                                OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                                campaigns_new.add(camp);
+                            }
+                        } else {
+                            if (roleHelper.validateAccess(agency_campaign.getUserId(), Long.valueOf(header_request.getHeader("userId")))) {
+                                OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                                campaigns_new.add(camp);
+                            } else if (roleHelper.validateAccess(agency_campaign.getAgencyId(), Long.valueOf(header_request.getHeader("agencyId")))) {
+                                OverviewResponse.Campaign camp = buildCampaign(campRow, exchangeName, request);
+                                campaigns_new.add(camp);
+                            }
+                        }
+                    }
+                    exch.setCampaigns(new ArrayList<>(campaigns_new));
+                    exch.getCampaigns().forEach(c -> exch.accumulate(c.getSummary()));
+                    campaigns_new.clear();
+                }
+            }
+
+            exch.getSummary().finalizeMetrics();
+
+            out.getOverview().getExchanges().add(exch);
         }
-        if (out.getOverview().getExchanges() == null) {
-            out.getOverview().setExchanges(new java.util.ArrayList<>());
-        }
-        Map<String, OverviewResponse.Exchange> exchangeMap = new HashMap<>();
 
-        for (Object[] r : rows) {
-            String exchange = toStringSafe(r[0]);
-            String country = toStringSafe(r[1]);
-            Long campaignId = toLongSafe(r[2]);
-            String campaignName = toStringSafe(r[3]);
-            String adType = toStringSafe(r[4]);
-            Long adId = toLongSafe(r[5]);
-            String adName = toStringSafe(r[6]);
-            BigDecimal totalSpend = toBigDecimalSafe(r[7]);
-            BigDecimal revenue = toBigDecimalSafe(r[8]);
-            BigDecimal totalConversions = toBigDecimalSafe(r[9]);
+        return out;
+    }
 
-            // Ensure exchange
-            OverviewResponse.Exchange exch = exchangeMap.get(exchange);
-            if (exch == null) {
-                exch = new OverviewResponse.Exchange(exchange, new OverviewResponse.Summary(), null);
-                exch.setCountries(new java.util.ArrayList<>());
-                exchangeMap.put(exchange, exch);
-                out.getOverview().getExchanges().add(exch);
-            }
+    private OverviewResponse.Campaign buildCampaign(Object[] campRow, String exchangeName, ApiSpendAndRevenueRequest request) {
 
-            // Ensure country
-            String countryKey = country == null ? "ALL" : country;
-            OverviewResponse.Country cnt = exch.getCountries().stream()
-                    .filter(c -> (c.getCountry() == null ? "ALL" : c.getCountry()).equals(countryKey))
-                    .findFirst().orElse(null);
-            if (cnt == null) {
-                cnt = new OverviewResponse.Country(country, new OverviewResponse.Summary(), null);
-                cnt.setCampaigns(new java.util.ArrayList<>());
-                exch.getCountries().add(cnt);
-            }
+        Long campaignId = toLongSafe(campRow[0]);
+        String campaignName = toStringSafe(campRow[1]);
 
-            // Ensure campaign
-            OverviewResponse.Campaign camp = cnt.getCampaigns().stream()
-                    .filter(c -> c.getCampaignid() != null && c.getCampaignid().equals(campaignId))
-                    .findFirst().orElse(null);
-            if (camp == null) {
-                camp = new OverviewResponse.Campaign(campaignId, campaignName, new OverviewResponse.Summary(), null);
-                camp.setAdtypes(new java.util.ArrayList<>());
-                cnt.getCampaigns().add(camp);
-            }
+        OverviewResponse.Campaign camp = new OverviewResponse.Campaign(campaignId, campaignName, new OverviewResponse.Summary(), null);
+        camp.setAdtypes(new ArrayList<>());
 
-            // Ensure adtype
+        List<Object[]> creativeRows = repository.findCreativeSpendRevenue(
+                request.getStartDate(),
+                request.getEndDate(),
+                exchangeName,
+                campaignId
+        );
+
+        logger.info("Query: findCreativeSpendRevenue | params: [startDate={}, endDate={}, exchangeName={}, campaignId={}] | returned: {} records | data: {}",
+                request.getStartDate(),
+                request.getEndDate(),
+                exchangeName,
+                campaignId,
+                creativeRows.size(),
+                creativeRows);
+
+        for (Object[] r : creativeRows) {
+            Long creativeId = toLongSafe(r[0]);
+            String creativeName = toStringSafe(r[1]);
+            String creativeType = toStringSafe(r[2]);
+            BigDecimal totalWin = toBigDecimalSafe(r[3]);
+            BigDecimal totalClicks = toBigDecimalSafe(r[4]);
+            BigDecimal revenue = toBigDecimalSafe(r[5]);
+            BigDecimal totalSpend = toBigDecimalSafe(r[8]);
+
+            String adTypeKey = creativeType == null ? "UNKNOWN" : creativeType;
             OverviewResponse.AdType at = camp.getAdtypes().stream()
-                    .filter(a -> a.getType() != null && a.getType().equals(adType))
+                    .filter(a -> a.getType() != null && a.getType().equals(adTypeKey))
                     .findFirst().orElse(null);
             if (at == null) {
-                at = new OverviewResponse.AdType(adType, new OverviewResponse.Summary(), null);
-                at.setAds(new java.util.ArrayList<>());
+                at = new OverviewResponse.AdType(adTypeKey, new OverviewResponse.Summary(), null);
+                at.setAds(new ArrayList<>());
                 camp.getAdtypes().add(at);
             }
 
-            // Add ad
-            OverviewResponse.Ad ad = new OverviewResponse.Ad(adId, adName, new OverviewResponse.Metrics());
+            OverviewResponse.Ad ad = new OverviewResponse.Ad(creativeId, creativeName, new OverviewResponse.Metrics());
             ad.getMetrics().setSpend(totalSpend == null ? BigDecimal.ZERO : totalSpend);
             ad.getMetrics().setRevenue(revenue == null ? BigDecimal.ZERO : revenue);
-            if (totalConversions != null && totalConversions.compareTo(BigDecimal.ZERO) > 0) {
-                ad.getMetrics().setCost_per_conversion(totalSpend == null ? null : totalSpend.divide(totalConversions, 4, RoundingMode.HALF_UP));
-                ad.getMetrics().setRevenue_per_conversion(revenue == null ? null : revenue.divide(totalConversions, 4, RoundingMode.HALF_UP));
+            ad.getMetrics().setClicks(totalClicks == null ? BigDecimal.ZERO : totalClicks);
+            if (totalClicks != null && totalClicks.compareTo(BigDecimal.ZERO) > 0) {
+                ad.getMetrics().setCost_per_conversion(totalSpend == null ? null : totalSpend.divide(totalClicks, 4, RoundingMode.HALF_UP));
+                ad.getMetrics().setRevenue_per_conversion(revenue == null ? null : revenue.divide(totalClicks, 4, RoundingMode.HALF_UP));
             }
             at.getAds().add(ad);
 
-            // Accumulate summaries (use zero for null monetary values to avoid NPEs in summary math)
             OverviewResponse.Summary rowSummary = new OverviewResponse.Summary();
             rowSummary.addValues(totalSpend == null ? BigDecimal.ZERO : totalSpend,
                     revenue == null ? BigDecimal.ZERO : revenue,
-                    totalConversions == null ? BigDecimal.ZERO : totalConversions);
+                    totalClicks == null ? BigDecimal.ZERO : totalClicks);
 
             at.accumulate(rowSummary);
             camp.accumulate(rowSummary);
-            cnt.accumulate(rowSummary);
-            exch.accumulate(rowSummary);
         }
 
-        // Finalize metrics (compute cost_per_conversion and revenue_per_conversion)
-        out.getOverview().getExchanges().forEach(exch -> {
-            exch.getCountries().forEach(cnt -> {
-                cnt.getCampaigns().forEach(camp -> {
-                    camp.getAdtypes().forEach(at -> {
-                        at.getSummary().finalizeMetrics();
-                        at.getAds().forEach(ad -> {
-                            // already set per-ad
-                        });
-                    });
-                    camp.getSummary().finalizeMetrics();
-                });
-                cnt.getSummary().finalizeMetrics();
-            });
-            exch.getSummary().finalizeMetrics();
-        });
+        camp.getAdtypes().forEach(at -> at.getSummary().finalizeMetrics());
+        camp.getSummary().finalizeMetrics();
 
-        return out;
+        return camp;
+    }
+
+    private Campaign findByIdOrThrow(Long id) {
+        return campaignRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(404, ResourceType.CAMPAIGN, "campaign not found"));
     }
 
     private String toStringSafe(Object o) {
@@ -153,4 +246,3 @@ public class SpendRevenueServiceImpl implements SpendRevenueService {
         }
     }
 }
-

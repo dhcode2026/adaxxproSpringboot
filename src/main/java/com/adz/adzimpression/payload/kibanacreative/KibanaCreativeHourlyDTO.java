@@ -3,9 +3,11 @@ package com.adz.adzimpression.payload.kibanacreative;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+import java.io.Serializable;
+
 @Data
 @AllArgsConstructor
-public class KibanaCreativeHourlyDTO {
+public class KibanaCreativeHourlyDTO  implements Serializable {
 
     private Long creativeId;
     private Long totalRequest;

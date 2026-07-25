@@ -6,6 +6,7 @@ import com.adz.adzimpression.payload.spendrevenue.OverviewResponse;
 import com.adz.adzimpression.service.spendrevenue.SpendRevenueService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
 
@@ -21,8 +22,8 @@ public class SpendAndRevenueController {
     }
 
     @PostMapping
-    public ResponseEntity<OverviewResponse> spendrevenue (@RequestBody ApiSpendAndRevenueRequest request) {
-        OverviewResponse resp = spendrevenueservice.spendrevenue(request);
+    public ResponseEntity<OverviewResponse> spendrevenue (@RequestBody ApiSpendAndRevenueRequest request, HttpServletRequest header_request) {
+        OverviewResponse resp = spendrevenueservice.spendrevenue(request, header_request);
         return ResponseEntity.ok(resp);
     }
 

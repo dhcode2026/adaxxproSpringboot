@@ -4,6 +4,8 @@ import com.adz.adzimpression.model.KibanaCreativesReport;
 import com.adz.adzimpression.payload.kibanacreative.KibanaCreativeDTO;
 import com.adz.adzimpression.payload.kibanacreative.KibanaCreativeDailyDTO;
 import com.adz.adzimpression.payload.kibanacreative.KibanaCreativeHourlyDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -70,7 +72,7 @@ public interface KibanaCreativesReportRepository extends JpaRepository<KibanaCre
                         )
                         GROUP BY A.creative_id;
     """,nativeQuery = true)
-    List<KibanaCreativeDTO> findAllData(Long campaignId);
+    Page<KibanaCreativeDTO> findAllData(Long campaignId, Pageable pageable);
 
 
     @Query(value = """
@@ -106,7 +108,7 @@ public interface KibanaCreativesReportRepository extends JpaRepository<KibanaCre
                           WHERE A.creative_id =:creativeId
                           GROUP BY Date(A.created_at) ORDER BY  DATE(A.created_at) DESC
 """,nativeQuery = true)
-    List<KibanaCreativeDailyDTO> findDailyReport(Long creativeId);
+	Page<KibanaCreativeDailyDTO> findDailyReport(Long creativeId, Pageable pageable);
 
 	@Query(value = """
 
@@ -141,6 +143,13 @@ public interface KibanaCreativesReportRepository extends JpaRepository<KibanaCre
                                 WHERE A.creative_id =:creativeId
 			                   AND DATE(A.created_at) between :startDate and :endDate                              
                                 GROUP BY DATE_TRUNC('hour', A.created_at)	
-""",nativeQuery = true)
-	List<KibanaCreativeHourlyDTO> findAllHourlyData(Long creativeId, Date startDate, Date endDate);
+                                 """,
+			countQuery = """
+        SELECT COUNT(*)
+        FROM kibana_creatives_report A
+        WHERE A.creative_id = :creativeId
+          AND DATE(A.created_at) BETWEEN :startDate AND :endDate
+    """,
+			nativeQuery = true)
+	Page<KibanaCreativeHourlyDTO> findAllHourlyData(Long creativeId, Date startDate, Date endDate, Pageable pageable);
 }

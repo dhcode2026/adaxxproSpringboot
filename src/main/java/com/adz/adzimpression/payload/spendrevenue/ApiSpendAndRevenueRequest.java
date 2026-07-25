@@ -9,4 +9,5 @@ public class ApiSpendAndRevenueRequest {
     // Expecting dates in ISO format (yyyy-MM-dd)
     private String startDate;
     private String endDate;
+    private Long userId;
 }

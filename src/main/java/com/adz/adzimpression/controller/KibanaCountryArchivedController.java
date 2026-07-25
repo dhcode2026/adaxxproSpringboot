@@ -16,8 +16,14 @@ public class KibanaCountryArchivedController {
     private final KibanaCountryArchivedService kibanaCountryArchivedService;
 
     @PostMapping("/getAllKibanaCountryArchived")
-    public ResponseEntity<ApiResponseKibanaCountryArchived> getAllKibanaCountry(@RequestBody ApiRequestKibanaCountryArchived apiRequestKibanaCountryArchived) {
-        return ResponseEntity.ok(kibanaCountryArchivedService.getAllKibanaCountry(apiRequestKibanaCountryArchived));
+    public ResponseEntity<ApiResponseKibanaCountryArchived> getAllKibanaCountry(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestBody ApiRequestKibanaCountryArchived apiRequestKibanaCountryArchived) {
+        return ResponseEntity.ok(kibanaCountryArchivedService.getAllKibanaCountry(
+                apiRequestKibanaCountryArchived,
+                page,
+                size));
     }
 
 }

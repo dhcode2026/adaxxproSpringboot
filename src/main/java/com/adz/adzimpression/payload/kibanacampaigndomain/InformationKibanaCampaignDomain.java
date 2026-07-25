@@ -1,14 +1,16 @@
 package com.adz.adzimpression.payload.kibanacampaigndomain;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.*;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
-public class InformationKibanaCampaignDomain {
+public class InformationKibanaCampaignDomain implements Serializable {
 
     private Long kibanaCampaignDomainId;
     private Long totalClicks;

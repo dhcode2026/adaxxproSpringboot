@@ -2,8 +2,10 @@ package com.adz.adzimpression.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "campaign_hourly_history_table")
@@ -25,4 +27,7 @@ public class CampaignTotalSpend implements Serializable {
 
     @Column(name = "is_hourly_expired")
     private Boolean isHourlyExpired;
+
+    @CreationTimestamp
+    private LocalDateTime  createdAt;
 }

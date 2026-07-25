@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -48,6 +50,7 @@ public class BannerAudio implements Serializable {
     private BigDecimal hourlyBudget;
     @Column(precision = 15, scale = 6)
     private BigDecimal dailyCost;
+    @CreationTimestamp
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     @Column(length = 255)

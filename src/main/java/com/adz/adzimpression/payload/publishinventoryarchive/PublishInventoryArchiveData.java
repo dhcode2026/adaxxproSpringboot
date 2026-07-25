@@ -11,4 +11,8 @@ import java.util.List;
 public class PublishInventoryArchiveData implements Serializable {
 
     private List<InformationPublishInventoryArchive> informationPublishInventoryArchives;
+    private Integer page;
+    private Integer size;
+    private Long totalRows;
+    private Long totalPages;
 }

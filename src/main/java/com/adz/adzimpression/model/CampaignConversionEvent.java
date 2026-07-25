@@ -6,8 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -22,6 +24,9 @@ public class CampaignConversionEvent implements Serializable {
     private Integer mmpId;
     private Integer eventId;
     private Boolean primaryConversion;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
     @ManyToOne
     @JsonBackReference
     @JoinColumn(name = "campaign_id")

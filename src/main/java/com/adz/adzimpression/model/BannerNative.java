@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 import org.springframework.boot.Banner;
 
 import java.io.Serializable;
@@ -45,6 +46,7 @@ public class BannerNative  implements Serializable {
     private BigDecimal dailyBudget;
     private BigDecimal hourlyBudget;
     private BigDecimal dailyCost;
+    @CreationTimestamp
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private String name;

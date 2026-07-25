@@ -16,9 +16,17 @@ public class PublishInventoryArchiveController {
     private final PublishInventoryArchiveService publishInventoryArchiveService;
 
     @PostMapping("/getAllPublishInventoryArchive")
-    public ResponseEntity<ApiResponsePublishInventoryArchive> getAllPublishInventoryArchive(@RequestBody ApiRequestPublishInventoryArchived apiRequestPublishInventoryArchived)
+    public ResponseEntity<ApiResponsePublishInventoryArchive> getAllPublishInventoryArchive(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "100") Integer size,
+            @RequestBody ApiRequestPublishInventoryArchived apiRequestPublishInventoryArchived)
+
     {
-        return ResponseEntity.ok(publishInventoryArchiveService.getAllPublishInventoryArchive(apiRequestPublishInventoryArchived));
+        return ResponseEntity.ok(
+                publishInventoryArchiveService.getAllPublishInventoryArchive(
+                        apiRequestPublishInventoryArchived,
+                        page,
+                        size));
     }
 
 

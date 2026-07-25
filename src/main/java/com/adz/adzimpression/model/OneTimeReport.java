@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -30,5 +31,7 @@ public class OneTimeReport {
     private LocalDateTime createdTime;
     private LocalDateTime expireTime;
     private String status;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 }
 

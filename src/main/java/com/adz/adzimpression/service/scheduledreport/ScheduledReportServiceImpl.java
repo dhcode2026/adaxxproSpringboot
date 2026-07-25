@@ -11,6 +11,8 @@ import com.adz.adzimpression.repository.OneTimeReportRepository;
 import jakarta.mail.internet.MimeMessage;
 import com.adz.adzimpression.model.GeneratedReport;
 import com.adz.adzimpression.repository.GeneratedReportRepository;
+import com.adz.adzimpression.model.OneTimeReport;
+import com.adz.adzimpression.util.CsvConverter;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,11 +28,16 @@ import java.util.List;
 @Slf4j
 public class ScheduledReportServiceImpl implements ScheduledReportService {
 
+
+
+    
     private final ReportScheduleRepository scheduleRepository;
     private final ReportScheduleCampaignRepository scheduleCampaignRepository;
     private final OneTimeReportRepository oneTimeReportRepository;
     private final JavaMailSender mailSender;
     private final GeneratedReportRepository generatedReportRepository;
+
+    private static final java.time.ZoneId APP_ZONE_ID = java.time.ZoneId.of("Asia/Kolkata");
 
     public ScheduledReportServiceImpl(ReportScheduleRepository scheduleRepository,
                                       ReportScheduleCampaignRepository scheduleCampaignRepository,
@@ -168,8 +175,16 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
 
         // Send email if generation succeeded and recipients exist
         if ("SUCCESS".equals(generationStatus) && csvFilePath != null &&
-            schedule.getEmails() != null && !schedule.getEmails().isBlank()) {
+                schedule.getEmails() != null && !schedule.getEmails().isBlank()) {
+
+            // FIX: trim each recipient - stored emails may contain
+            // "a@x.com, b@x.com" (space after comma), and MimeMessageHelper.setTo()
+            // does strict RFC address parsing that throws on untrimmed entries.
             String[] recipients = schedule.getEmails().split(",");
+            for (int i = 0; i < recipients.length; i++) {
+                recipients[i] = recipients[i].trim();
+            }
+
             log.info("EMAIL: Preparing to send to {} recipients: {}", recipients.length, schedule.getEmails());
             try {
                 MimeMessage message = mailSender.createMimeMessage();
@@ -299,7 +314,7 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
         String csvFilePath = null;
         try {
             log.info("QUERY: Executing report query for schedule {}, campaigns: {}", schedule.getId(), campaignIds);
-            
+
             java.time.LocalDate[] dateRange = getDateRangeForDuration(schedule.getDuration());
             String startDate = dateRange[0].toString();
             String endDate = dateRange[1].toString();
@@ -312,7 +327,7 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
             for (DateInterval interval : intervals) {
                 List<Object[]> rawResults = oneTimeReportRepository.getCampaignReportData(
                         campaignIds, interval.getStart(), interval.getEnd());
-                
+
                 List<CampaignReportDto> results = new ArrayList<>();
                 if (!rawResults.isEmpty()) {
                     results = mapResultsToDtos(rawResults);
@@ -335,7 +350,7 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
             }
 
             // Generate CSV and save
-            csvFilePath = com.adz.adzimpression.util.CsvConverter.saveCampaignReportCsv(
+            csvFilePath = CsvConverter.saveCampaignReportCsv(
                     reportData, buildOneTimeReportEntity(schedule), "reports");
 
             log.info("CSV: Report generated successfully at: {}", csvFilePath);
@@ -349,8 +364,7 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
 
     private java.time.LocalDate[] getDateRangeForDuration(String duration) {
         // Calculate dates relative to Asia/Kolkata
-        java.time.ZoneId etZoneId = java.time.ZoneId.of("Asia/Kolkata");
-        java.time.LocalDate today = java.time.LocalDate.now(etZoneId);
+        java.time.LocalDate today = java.time.LocalDate.now(APP_ZONE_ID);
         java.time.LocalDate start = today.minusDays(1);
         java.time.LocalDate end = today.minusDays(1);
 
@@ -423,46 +437,53 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
         for (Object[] row : rawResults) {
             CampaignReportDto dto = new CampaignReportDto();
 
-            // Handle date conversion from various JDBC types
-            Object col0 = row[0];
-            java.time.LocalDate date = null;
-            if (col0 != null) {
-                if (col0 instanceof java.time.LocalDate) {
-                    date = (java.time.LocalDate) col0;
-                } else if (col0 instanceof java.sql.Date) {
-                    date = ((java.sql.Date) col0).toLocalDate();
-                } else if (col0 instanceof java.sql.Timestamp) {
-                    date = ((java.sql.Timestamp) col0).toLocalDateTime().toLocalDate();
-                } else {
-                    try {
-                        date = java.time.LocalDate.parse(col0.toString());
-                    } catch (Exception ignored) {
-                    }
-                }
+            if (row != null && row.length >= 10) {
+                dto.setCampaignId(toLong(row[0]));
+                dto.setName(row[1] != null ? row[1].toString() : null);
+                dto.setCampaignType(row[2] != null ? row[2].toString() : null);
+                dto.setStatus(row[3] != null ? row[3].toString() : null);
+                dto.setImpressionsWon(toDouble(row[4]));
+                dto.setTotalClicks(toInteger(row[5]));
+                dto.setWinRate(toDouble(row[6]));
+                dto.setTotalSpend(toDouble(row[7]));
+                dto.setTotalBudget(toDouble(row[8]));
+                dto.setPrice(toDouble(row[9]));
             }
-            dto.setDate(date);
-            dto.setName((String) row[1]);
-            dto.setStatus((String) row[2]);
-            dto.setTotalBudget(row[3] != null ? ((Number) row[3]).doubleValue() : null);
-            dto.setPrice(row[4] != null ? ((Number) row[4]).doubleValue() : null);
-            dto.setCampaignType((String) row[5]);
-            dto.setTargetCpc(row[6] != null ? ((Number) row[6]).doubleValue() : null);
-            dto.setActualPrice(row[7] != null ? ((Number) row[7]).doubleValue() : null);
-            dto.setTotalClicks(row[8] != null ? ((Number) row[8]).intValue() : null);
-            dto.setTotalResponse(row[9] != null ? ((Number) row[9]).intValue() : null);
-            dto.setImpressionsWon(row[10] != null ? ((Number) row[10]).doubleValue() : null);
-            dto.setWinRate(row[11] != null ? ((Number) row[11]).doubleValue() : null);
-            dto.setCampaignId(row[12] != null ? ((Number) row[12]).longValue() : null);
-            dto.setTotalSpend(row[13] != null ? ((Number) row[13]).doubleValue() : null);
-            dto.setActivateTime(toLocalDateTime(row[14]));
-            dto.setExpireTime(toLocalDateTime(row[15]));
-            dto.setCreatedUserId(row[16] != null ? ((Number) row[16]).longValue() : null);
 
             dtos.add(dto);
         }
         return dtos;
     }
 
+    private Double toDouble(Object col) {
+        if (col == null) return null;
+        if (col instanceof Number) return ((Number) col).doubleValue();
+        try {
+            return new java.math.BigDecimal(col.toString()).doubleValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Integer toInteger(Object col) {
+        if (col == null) return null;
+        if (col instanceof Number) return ((Number) col).intValue();
+        try {
+            return new java.math.BigDecimal(col.toString()).intValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Long toLong(Object col) {
+        if (col == null) return null;
+        if (col instanceof Number) return ((Number) col).longValue();
+        try {
+            return new java.math.BigDecimal(col.toString()).longValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
     private java.time.LocalDateTime toLocalDateTime(Object col) {
         if (col == null) return null;
@@ -489,11 +510,9 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
         }
     }
 
-    /**
-     * Builds a temporary OneTimeReport entity for passing to CsvConverter (for filename generation).
-     */
-    private com.adz.adzimpression.model.OneTimeReport buildOneTimeReportEntity(ReportSchedule schedule) {
-        com.adz.adzimpression.model.OneTimeReport entity = new com.adz.adzimpression.model.OneTimeReport();
+
+    private OneTimeReport buildOneTimeReportEntity(ReportSchedule schedule) {
+        OneTimeReport entity = new OneTimeReport();
         entity.setReportName(schedule.getName());
         entity.setReportTypeId(schedule.getReportType());
         entity.setDimensionsId(schedule.getDimension());
@@ -504,7 +523,8 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
 
     private Integer calculateRemainingOccurrences(ReportSchedule schedule) {
         if (schedule.getEndDate() == null) return null;
-        java.time.LocalDate from = java.time.LocalDate.now();
+
+        java.time.LocalDate from = java.time.LocalDate.now(APP_ZONE_ID);
         if (schedule.getStartDate() != null && schedule.getStartDate().isAfter(from)) {
             from = schedule.getStartDate();
         }
@@ -562,11 +582,11 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
     public ScheduledReportResponse updateStatus(Long scheduleId, Integer status, Long userId) {
         ReportSchedule schedule = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Schedule not found"));
-        
+
         if (!schedule.getUserId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
-        
+
         if (status != null) {
             if (status == 1) {
                 schedule.setStatus("ACTIVE");
@@ -577,7 +597,7 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
             }
             schedule = scheduleRepository.save(schedule);
         }
-        
+
         ScheduledReportResponse resp = new ScheduledReportResponse();
         resp.setId(schedule.getId());
         resp.setName(schedule.getName());
@@ -604,4 +624,3 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
         return resp;
     }
 }
-

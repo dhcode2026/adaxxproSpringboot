@@ -26,5 +26,6 @@ public class InformationUser implements Serializable {
     private String phoneNumber;
     private String companyName;
     private String profileImage;
+    private String account_manager_id;
 
 }

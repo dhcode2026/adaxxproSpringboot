@@ -767,6 +767,12 @@ public class CampaignServiceImpl implements CampaignService {
 
        }
 
+       if(request.getStatus().equalsIgnoreCase("runnable"))
+       {
+           campaign.setBillingStatus(1);
+           campaignRepository.save(campaign);
+       }
+
         campaign.setPlatformFee(request.getPlatformFee());
         campaign.setStatus(request.getStatus());
         Campaign updatedStatus = campaignRepository.save(campaign);

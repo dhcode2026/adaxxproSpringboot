@@ -7,8 +7,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -34,4 +36,7 @@ public class NewRuleSet implements Serializable {
     @OneToMany(mappedBy = "newRuleSet",fetch = FetchType.EAGER,cascade = CascadeType.ALL)
     @JsonManagedReference
     private Set<AddRule> addRules;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 }

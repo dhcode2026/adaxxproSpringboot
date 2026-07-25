@@ -23,11 +23,34 @@ public class BillingHistoryServiceImpl implements BillingHistoryService {
     private ModelMapper modelMapper;
 
     @Override
-    public ApiResponseBillingHistory getAllBillingHistory() {
+    public ApiResponseBillingHistory getAllBillingHistory(
+            Integer page,
+            Integer size
+    ) {
 
-       List<InformationBillingHistory> informationBillingHistories= billingHistoryRepository.findAll().stream()
-                .map(this::mapToBillingHistory).toList();
-    return   buildResponse(200,informationBillingHistories,"billingHistory data fetched  successfully");
+//       List<InformationBillingHistory> informationBillingHistories =
+//               billingHistoryRepository.findAll().stream()
+//                .map(this::mapToBillingHistory).toList();
+//
+//    return   buildResponse(200,informationBillingHistories,"billingHistory data fetched  successfully");
+
+        int offset = (page - 1) * size;
+
+        List<InformationBillingHistory> informationBillingHistories =
+                billingHistoryRepository.findAllRecord(size, offset)
+                        .stream()
+                        .map(this::mapToBillingHistory)
+                        .toList();
+
+        Long totalRows = billingHistoryRepository.getTotalCount();
+
+        return buildResponse(
+                200,
+                informationBillingHistories,
+                page,
+                size,
+                totalRows,
+                "billingHistory data fetched successfully");
 
     }
 
@@ -35,8 +58,31 @@ public class BillingHistoryServiceImpl implements BillingHistoryService {
         return modelMapper.map(billingHistory, InformationBillingHistory.class);
     }
 
-    public ApiResponseBillingHistory buildResponse(Integer status, List<InformationBillingHistory> data, String message)
-    {
-        return new ApiResponseBillingHistory(status, new BillingHistoryData(data==null? Collections.emptyList():data), message);
+//    public ApiResponseBillingHistory buildResponse(Integer status, List<InformationBillingHistory> data, String message)
+//    {
+//        return new ApiResponseBillingHistory(status, new BillingHistoryData(data==null? Collections.emptyList():data), message);
+//    }
+
+    public ApiResponseBillingHistory buildResponse(
+            Integer status,
+            List<InformationBillingHistory> data,
+            Integer page,
+            Integer size,
+            Long totalRows,
+            String message) {
+
+        Long totalPages = (long) Math.ceil((double) totalRows / size);
+
+        return new ApiResponseBillingHistory(
+                status,
+                new BillingHistoryData(
+                        data == null ? Collections.emptyList() : data,
+                        page,
+                        size,
+                        totalRows,
+                        totalPages
+                ),
+                message
+        );
     }
 }

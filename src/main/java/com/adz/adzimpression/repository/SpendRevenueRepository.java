@@ -14,163 +14,65 @@ public interface SpendRevenueRepository extends JpaRepository<Campaign, Long> {
 
     @Query(value = """
 
-            WITH kfa_agg AS (
-              SELECT campaign_id,
-                  LOWER(exchange) AS exchange,
-                  SUM(total_spend) AS total_spend,
-                  SUM(conversion) AS total_conversions,
-                  SUM((total_win / 1000.0) * (ecpm - (ecpm * platform_margin))) AS media_spend_revenue
-              FROM kibana_formula_archive
-              WHERE date BETWEEN CAST(:startdate AS date) AND CAST(:enddate AS date)
-              GROUP BY campaign_id, LOWER(exchange)
-          ),
-          
-          kcr_agg AS (
-              SELECT
-                  b.campaign_id,
-                  LOWER(kcr.exchange_name)                                                    AS exchange,
-                  kcr.creative_id,
-                  'banner'                                                                    AS adz_type,
-                  b.id                                                                        AS ad_id,
-                  b.name                                                                      AS ad_name,
-                  SUM(kcr.total_win)                                                          AS creative_wins
-              FROM kibana_creatives_report kcr
-              JOIN banners b
-                  ON b.creatives_id = kcr.creative_id
-              WHERE kcr.creative_id IS NOT NULL
-              GROUP BY b.campaign_id, LOWER(kcr.exchange_name), kcr.creative_id, b.id, b.name
-          
-              UNION ALL
-          
-              SELECT
-                  bv.campaign_id,
-                  LOWER(kcr.exchange_name),
-                  kcr.creative_id,
-                  'video',
-                  bv.id,
-                  bv.name,
-                  SUM(kcr.total_win)
-              FROM kibana_creatives_report kcr
-              JOIN banner_videos bv
-                  ON bv.creatives_id = kcr.creative_id
-              WHERE kcr.creative_id IS NOT NULL
-              GROUP BY bv.campaign_id, LOWER(kcr.exchange_name), kcr.creative_id, bv.id, bv.name
-          
-              UNION ALL
-          
-              SELECT
-                  ba.campaign_id,
-                  LOWER(kcr.exchange_name),
-                  kcr.creative_id,
-                  'audio',
-                  ba.id,
-                  ba.name,
-                  SUM(kcr.total_win)
-              FROM kibana_creatives_report kcr
-              JOIN banner_audios ba
-                  ON ba.creatives_id = kcr.creative_id
-              WHERE kcr.creative_id IS NOT NULL
-              GROUP BY ba.campaign_id, LOWER(kcr.exchange_name), kcr.creative_id, ba.id, ba.name
-          
-              UNION ALL
-          
-              SELECT
-                  bn.campaign_id,
-                  LOWER(kcr.exchange_name),
-                  kcr.creative_id,
-                  'native',
-                  bn.id,
-                  bn.name,
-                  SUM(kcr.total_win)
-              FROM kibana_creatives_report kcr
-              JOIN banner_natives bn
-                  ON bn.creatives_id = kcr.creative_id
-              WHERE kcr.creative_id IS NOT NULL
-              GROUP BY bn.campaign_id, LOWER(kcr.exchange_name), kcr.creative_id, bn.id, bn.name
-          ),
-          
-          kcr_campaign_wins AS (
-              SELECT
-                  campaign_id,
-                  exchange,
-                  SUM(creative_wins)                                                          AS total_creative_wins
-              FROM kcr_agg
-              GROUP BY campaign_id, exchange
-          ),
-          
-          kcc_country AS (
-              SELECT
-                  campaign_id,
-                  LOWER(exchange)                                                             AS exchange,
-                  creative_id,
-                  STRING_AGG(DISTINCT country, ', ' ORDER BY country)                        AS countries
-              FROM kibana_country_city
-              WHERE date BETWEEN CAST(:startdate AS date) AND CAST(:enddate AS date)
-                AND creative_id IS NOT NULL
-              GROUP BY campaign_id, LOWER(exchange), creative_id
-          ),
-          
-          base AS (
-              SELECT
-                  kcr.exchange,
-                  kcc.countries                                                               AS country,
-                  c.id                                                                        AS campaign_id,
-                  c.name                                                                      AS campaign_name,
-                  kcr.adz_type                                                                AS ad_type,
-                  kcr.ad_id,
-                  kcr.ad_name,
-                  CASE
-                      WHEN cw.total_creative_wins > 0
-                      THEN ROUND((kcr.creative_wins::numeric / cw.total_creative_wins * ka.total_spend)::numeric, 6)
-                      ELSE 0
-                  END                                                                         AS total_spend,
-                  CASE
-                      WHEN cw.total_creative_wins > 0
-                      THEN ROUND((kcr.creative_wins::numeric / cw.total_creative_wins * ka.media_spend_revenue)::numeric, 6)
-                      ELSE 0
-                  END                                                                         AS media_spend_revenue,
-                  CASE
-                      WHEN cw.total_creative_wins > 0
-                      THEN ROUND((kcr.creative_wins::numeric / cw.total_creative_wins * ka.total_conversions)::numeric, 6)
-                      ELSE 0
-                  END                                                                         AS total_conversions
-              FROM kcr_agg kcr
-              JOIN campaigns c
-                  ON  c.id           = kcr.campaign_id
-              JOIN kfa_agg ka
-                  ON  ka.campaign_id = kcr.campaign_id
-                  AND ka.exchange    = kcr.exchange
-              JOIN kcr_campaign_wins cw
-                  ON  cw.campaign_id = kcr.campaign_id
-                  AND cw.exchange    = kcr.exchange
-              LEFT JOIN kcc_country kcc
-                  ON  kcc.campaign_id = kcr.campaign_id
-                  AND kcc.exchange    = kcr.exchange
-                  AND kcc.creative_id = kcr.creative_id
-          )
-          SELECT
-              exchange,
-              country,
-              campaign_id,
-              campaign_name,
-              ad_type,
-              ad_id,
-              ad_name,
-              total_spend,
-              media_spend_revenue                                                             AS revenue,
-              total_conversions,
-              CASE WHEN total_conversions > 0
-                  THEN ROUND((total_spend / total_conversions)::numeric, 4)
-              END                                                                             AS cost_per_conversion,
-              CASE WHEN total_conversions > 0
-                  THEN ROUND((media_spend_revenue / total_conversions)::numeric, 4)
-              END                                                                             AS revenue_per_conversion
-          FROM base
-          ORDER BY exchange, country, campaign_id, ad_type, ad_id;
+        SELECT kfa.exchange,SUM(kfa.total_win) AS total_win,SUM(kfa.total_clicks) AS total_clicks,SUM((kfa.total_win / 1000.0) * cm.price) AS revenue,
+            SUM((kfa.total_win / 1000.0) * kfa.media_ecpm) AS media_spend,SUM((kfa.total_win / 1000.0) * kfa.platform_ecpm) AS platform_spend,
+            SUM((kfa.total_win / 1000.0) * kfa.media_ecpm) + SUM((kfa.total_win / 1000.0) * kfa.platform_ecpm) AS total_spend
+        FROM public.kibana_formula kfa
+        LEFT JOIN campaigns cm ON cm.id = kfa.campaign_id
+        WHERE kfa.date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date)
+        GROUP BY kfa.exchange ORDER BY kfa.exchange;
                  """,nativeQuery = true)
 
-    List<Object[]> findSpendRevenue(@Param("startdate") String startDate, @Param("enddate") String endDate);
+    List<Object[]> findSpendRevenue(@Param("startDate") String startDate, @Param("endDate") String endDate);
 
+    @Query(value = """
+SELECT
+    B.campaign_id AS campaign_id, cm.name AS campaign_name, B.exchange, SUM(B.total_win) AS total_win, SUM(B.total_clicks) AS total_clicks,
+    SUM((B.total_win / 1000.0) * B.media_ecpm) AS media_spend, SUM((B.total_win / 1000.0) * B.platform_ecpm) AS platform_spend,
+    SUM((B.total_win / 1000.0) * (B.media_ecpm + B.platform_ecpm)) AS total_spend, SUM((B.total_win / 1000.0) * cm.price) AS revenue
+FROM kibana_formula B
+LEFT JOIN campaigns cm ON cm.id = B.campaign_id
+WHERE B.date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date) and B.exchange=:exchangeName
+GROUP BY B.campaign_id, cm.name, B.exchange
+ORDER BY cm.name, B.exchange;
+""", nativeQuery = true)
+    List<Object[]> findCampaignSpendRevenue(@Param("startDate") String startDate, @Param("endDate") String endDate, @Param("exchangeName") String exchangeName);
 
+    @Query(value = """
+
+        WITH campaign_rates AS ( SELECT campaign_id,exchange,SUM((total_win / 1000.0) * media_ecpm) AS campaign_media_spend,
+            SUM((total_win / 1000.0) * platform_ecpm) AS campaign_platform_spend,SUM(total_win) AS campaign_total_win
+        FROM kibana_formula
+        WHERE campaign_id = :campaignId AND date BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date) AND exchange = :exchangeName
+        GROUP BY campaign_id, exchange)
+    SELECT A.creative_id AS creativeId,MAX(B.name) AS name,MAX(B.type) AS type,
+        SUM(A.total_win) AS totalWin,SUM(A.clicks) AS totalClicks,(SUM(A.total_win) / 1000.0) * MAX(CP.price) AS revenue,
+        SUM(A.total_win) * (MAX(CR.campaign_media_spend) / NULLIF(MAX(CR.campaign_total_win), 0)) AS media_spend,
+        SUM(A.total_win) * (MAX(CR.campaign_platform_spend) / NULLIF(MAX(CR.campaign_total_win), 0)) AS platform_spend,
+        SUM(A.total_win) * ((MAX(CR.campaign_media_spend) + MAX(CR.campaign_platform_spend)) / NULLIF(MAX(CR.campaign_total_win), 0)
+        ) AS total_spend,MAX(CP.price) AS price
+    FROM kibana_creatives_report AS A
+    LEFT JOIN creatives AS B ON A.creative_id = B.creatives_id
+    LEFT JOIN ( SELECT creatives_id, campaign_id FROM banners
+        UNION ALL
+        SELECT creatives_id, campaign_id FROM banner_videos
+        UNION ALL
+        SELECT creatives_id, campaign_id FROM banner_natives
+        UNION ALL
+        SELECT creatives_id, campaign_id FROM banner_audios
+    ) AS CRJ ON CRJ.creatives_id = A.creative_id
+    LEFT JOIN campaigns AS CP ON CP.id = CRJ.campaign_id
+    LEFT JOIN campaign_rates AS CR ON CR.campaign_id = CRJ.campaign_id AND CR.exchange = A.exchange_name
     
+    WHERE A.creative_id IN (SELECT creatives_id FROM banners WHERE campaign_id = :campaignId
+        UNION
+        SELECT creatives_id FROM banner_audios WHERE campaign_id = :campaignId
+        UNION
+        SELECT creatives_id FROM banner_natives WHERE campaign_id = :campaignId
+        UNION
+        SELECT creatives_id FROM banner_videos WHERE campaign_id = :campaignId )
+    AND DATE(A.created_at) BETWEEN CAST(:startDate AS date) AND CAST(:endDate AS date) AND A.exchange_name = :exchangeName GROUP BY A.creative_id
+    """,nativeQuery = true)
+
+    List<Object[]> findCreativeSpendRevenue(@Param("startDate") String startDate, @Param("endDate") String endDate, @Param("exchangeName") String exchangeName, @Param("campaignId") Long campaignId);
 }

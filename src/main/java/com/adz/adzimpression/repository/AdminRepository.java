@@ -159,9 +159,9 @@ WHERE a.account_manager_id = :userId
 SELECT am.first_name,
        am.last_name,
        am.email,
-         ap.company_name,
-         am.user_id,
-         ap.phone_number
+       ap.company_name,
+       am.user_id,
+       ap.phone_number
 FROM admin adv
 JOIN admin am
     ON adv.account_manager_id = am.user_id
@@ -170,5 +170,25 @@ WHERE adv.user_id = :userId
 """, nativeQuery = true)
     AdvertiserListResponse findAccountManagerByAdvertiserId(@Param("userId") Long userId);
 
+
+    // Agency - Agency wise Advertisers
+    @Query(value = """
+            SELECT adv.user_id,
+                   adv.first_name,
+                   adv.last_name,
+                   adv.email,
+                   adv.status,
+                   adv.role_id,
+                   adv.advertiser_id,
+                   adv.agency_id,
+                   r.role_name
+            FROM admin adv
+            LEFT JOIN role r ON adv.role_id = r.role_id
+            WHERE adv.role_id = 3
+              AND adv.account_manager_id = :account_manager_id
+            """, nativeQuery = true)
+    List<Object[]> findAdvertisersByAccountmanager(
+            @Param("account_manager_id") Long account_manager_id
+    );
 
 }

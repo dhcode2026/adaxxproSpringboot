@@ -105,4 +105,5 @@ public class InformationCreatives implements Serializable {
     private Object advertiserId;
     private Object userId;
     private Object creativeAttributes;
+    private  String creativePath;
 }

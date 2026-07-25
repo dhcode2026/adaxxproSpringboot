@@ -2,6 +2,8 @@ package com.adz.adzimpression.repository;
 
 import com.adz.adzimpression.model.KibanaCampaignDomain;
 import com.adz.adzimpression.payload.kibanacampaigndomain.InformationKibanaCampaignDomain;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,7 +28,7 @@ public interface KibanaCampaignDomainRepository extends JpaRepository<KibanaCamp
     WHERE campaign_id = :campaignId and  date(created_at) =date(now())
     GROUP BY domain
 """, nativeQuery = true)
-    List<InformationKibanaCampaignDomain> findAllData(@Param("campaignId") Long campaignId);
+    Page<InformationKibanaCampaignDomain> findAllData(@Param("campaignId") Long campaignId,Pageable pageable);
 
 
     @Query(value = """
@@ -45,7 +47,7 @@ public interface KibanaCampaignDomainRepository extends JpaRepository<KibanaCamp
     AND created_at::Date < :endDate
     GROUP BY domain
    """, nativeQuery = true)
-    List<InformationKibanaCampaignDomain> findAllDataWithDateRange(Long campaignId, Date startDate, Date endDate);
+    Page<InformationKibanaCampaignDomain> findAllDataWithDateRange(Long campaignId, Date startDate, Date endDate, Pageable pageable);
 
 
     @Query(value = """

@@ -5,7 +5,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Entity
@@ -29,5 +32,7 @@ public class CampaignTargetGeo {
     private String longitude;
     private String range;
     private String cityId;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
 }

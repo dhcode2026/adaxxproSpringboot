@@ -6,8 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
@@ -30,5 +32,7 @@ public class CampaignLocations implements Serializable {
     private Boolean selectAll;
     private List<Integer> states;
     private List<Integer> cities;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
 }

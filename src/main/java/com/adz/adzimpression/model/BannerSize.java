@@ -5,6 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -25,4 +28,7 @@ public class BannerSize {
 
     @Column(nullable = false)
     private Integer height;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 }

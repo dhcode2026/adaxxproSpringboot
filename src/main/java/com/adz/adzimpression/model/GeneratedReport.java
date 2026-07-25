@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -23,4 +25,7 @@ public class GeneratedReport {
     private LocalDateTime generatedTime;
     
     private String status;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 }

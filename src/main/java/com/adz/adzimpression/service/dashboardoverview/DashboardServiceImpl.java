@@ -1,3 +1,6 @@
+
+
+
 package com.adz.adzimpression.service.dashboardoverview;
 
 import com.adz.adzimpression.exception.ResourceNotFoundException;
@@ -102,43 +105,43 @@ public class DashboardServiceImpl implements DashboardService {
                     details.forEach(detail -> {
 
 
-                    Campaign agency_campaign =  findByIdOrThrow(detail.getCampaignId());
+                        Campaign agency_campaign =  findByIdOrThrow(detail.getCampaignId());
 
                         if(roleHelper.validateAccess(agency_campaign.getAgencyId(),Long.valueOf(request.getUserId())))
                         {
-                        List<AdData> adsDetails = dashboardRepository.findAllAds(
-                                request.getStartDate(),
-                                request.getEndDate(),
-                                exchange.getExchangeName(),
-                                detail.getCampaignId()
-                        );
+                            List<AdData> adsDetails = dashboardRepository.findAllAds(
+                                    request.getStartDate(),
+                                    request.getEndDate(),
+                                    exchange.getExchangeName(),
+                                    detail.getCampaignId()
+                            );
 
-                        adsDetails.forEach(ad -> {
+                            adsDetails.forEach(ad -> {
 
-                            Double totalWin = ad.getTotalWin() != null ? ad.getTotalWin().doubleValue() : 0.0;
-                            Double price = ad.getPrice() != null ? ad.getPrice() : 0.0;
-                            Double rate = ad.getRate() != null ? ad.getRate() : 0.0;
+                                Double totalWin = ad.getTotalWin() != null ? ad.getTotalWin().doubleValue() : 0.0;
+                                Double price = ad.getPrice() != null ? ad.getPrice() : 0.0;
+                                Double rate = ad.getRate() != null ? ad.getRate() : 0.0;
 
-                            Double platformEcpm = price * rate;
-                            Double mediaEcpm = price - platformEcpm;
-                            Double mediaSpend = totalWin/1000*mediaEcpm;
-                            Double platformSpend = totalWin/1000*platformEcpm;
+                                Double platformEcpm = price * rate;
+                                Double mediaEcpm = price - platformEcpm;
+                                Double mediaSpend = totalWin/1000*mediaEcpm;
+                                Double platformSpend = totalWin/1000*platformEcpm;
 
-                            Double totalSpend = mediaSpend + platformSpend;
-                            totalSpend = Math.round(totalSpend * 100.0) / 100.0;
+                                Double totalSpend = mediaSpend + platformSpend;
+                                totalSpend = Math.round(totalSpend * 100.0) / 100.0;
 
-                            ad.setTotalSpend(totalSpend);
-                        });
+                                ad.setTotalSpend(totalSpend);
+                            });
 
 
-                        detail.setAdsData(adsDetails);
+                            detail.setAdsData(adsDetails);
 
                             details_new.add(detail);
 
                         }
 
 
-                });
+                    });
                     exchange.setCampaignData(new ArrayList<>(details_new));
                     details_new.clear();
                 }
@@ -347,7 +350,7 @@ public class DashboardServiceImpl implements DashboardService {
 
                             }
                             else if (roleHelper.validateAccess(agency_campaign.getAgencyId(),Long.valueOf(header_request.getHeader("agencyId"))))
-                             {
+                            {
 
                                 List<AdData> adsDetails = dashboardRepository.findAllAds(
                                         request.getStartDate(),

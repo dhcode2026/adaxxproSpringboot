@@ -6,8 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
@@ -43,5 +45,7 @@ public class CampaignTargetDevices implements Serializable {
     private String all_makes;
     private String model;
     private List<Integer> deviceTypeList;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
 }

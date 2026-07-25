@@ -6,8 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -22,6 +24,8 @@ public class AddRule implements Serializable {
     private String SelectType;
     private String SelectOperator;
     private String enterValue;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
     @ManyToOne
     @JsonBackReference

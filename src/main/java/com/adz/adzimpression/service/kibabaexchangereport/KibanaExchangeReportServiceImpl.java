@@ -3,6 +3,7 @@ package com.adz.adzimpression.service.kibabaexchangereport;
 import com.adz.adzimpression.payload.kibanaexchangereport.*;
 import com.adz.adzimpression.repository.KibanaExchangeReportRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
@@ -14,6 +15,10 @@ public class KibanaExchangeReportServiceImpl implements KibanaExchangeReportServ
     private final KibanaExchangeReportRepository kibanaExchangeReportRepository;
 
     @Override
+    @Cacheable(
+            value = "KibanaExchangeReport",
+            key = "#p0.name+ '-' + #p0.startDate+ '-' + #p0.endDate"
+    )
     public Object getAllKibanaExchangeReport(ApiRequestKibanaExchangeReport request) {
 
         if(request.getStartDate()!=null && request.getEndDate()!=null && request.getName()!=null && !request.getStartDate().equals(request.getEndDate())){

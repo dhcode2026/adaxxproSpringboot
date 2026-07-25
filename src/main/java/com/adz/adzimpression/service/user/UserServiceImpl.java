@@ -20,6 +20,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -256,6 +257,8 @@ public class UserServiceImpl implements UserService{
             info.setPhoneNumber(user.getUserProfile().getPhoneNumber());
             info.setCompanyName(user.getUserProfile().getCompanyName());
             info.setProfileImage(user.getUserProfile().getProfileImage());
+            info.setAccount_manager_id(String.valueOf(user.getAccount_manager_id()));
+
         }
         return info;
     }

@@ -8,8 +8,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Entity
 @AllArgsConstructor
@@ -28,5 +30,8 @@ public class CountryCityReport implements Serializable {
     private Integer creativeId;
     private String country;
     private String city;
+
+    @CreationTimestamp
+    private LocalDateTime  createdAt;
 
 }

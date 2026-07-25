@@ -58,16 +58,16 @@ public class AdminServiceImpl implements AdminService {
         Long roleId = adminRepository.findRoleIdByUserId(userId);
         System.out.println("role Id ----->"+roleId);
 
-        if(roleId != 1L && roleId != 2L && roleId !=3L){
+        if(roleId != 1L && roleId != 2L && roleId !=3L && roleId!=8L){
           String  tenent = roleRepository.findTenentTypeByroleId(roleId);
-            System.out.println("tenent ----->"+tenent);
+
 
             List<Object[]> results_newuser = List.of();
 
             switch (tenent){
 
                 case "SuperAdmin":
-                    roleId = 1L;
+
                     results_newuser = adminRepository.findAllAdvertisers();
                     break;
 
@@ -82,6 +82,8 @@ public class AdminServiceImpl implements AdminService {
                     tennerUserId=adminRepository.finduserIdByRoleId(roleId);
                     results_newuser = adminRepository.findAdvertisersByAgency(tennerUserId);
                     break;
+
+
 
             }
             List<AdvertiserDTO> advertiserList =
@@ -121,6 +123,65 @@ public class AdminServiceImpl implements AdminService {
                         );
 
                         dto.setRoleName((String) row[8]);
+
+
+                        return dto;
+
+                    }).toList();
+
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "status", true,
+                            "message", "Advertiser list fetched successfully",
+                            "data", advertiserList
+                    )
+            );
+
+        }
+
+        if(roleId == 8L){
+
+            List<Object[]> results_newuser = adminRepository.findAdvertisersByAccountmanager(userId);
+
+            List<AdvertiserDTO> advertiserList =
+                    results_newuser.stream().map(row -> {
+
+                        AdvertiserDTO dto = new AdvertiserDTO();
+
+                        dto.setUserId(
+                                row[0] != null ?
+                                        ((Number) row[0]).longValue() : null
+                        );
+
+                        dto.setFirstName((String) row[1]);
+
+                        dto.setLastName((String) row[2]);
+
+                        dto.setEmail((String) row[3]);
+
+                        dto.setStatus(
+                                row[4] != null ?
+                                        ((Number) row[4]).intValue() : null
+                        );
+
+                        dto.setRoleId(
+                                row[5] != null ?
+                                        ((Number) row[5]).longValue() : null
+                        );
+
+                        dto.setAdvertiserId(
+                                row[6] != null ?
+                                        ((Number) row[6]).longValue() : null
+                        );
+
+                        dto.setAgencyId(
+                                row[7] != null ?
+                                        ((Number) row[7]).longValue() : null
+                        );
+                        dto.setRoleName((String) row[8]);
+
+
 
 
                         return dto;

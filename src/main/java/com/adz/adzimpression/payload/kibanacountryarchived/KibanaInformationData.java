@@ -11,4 +11,8 @@ import java.util.List;
 @NoArgsConstructor
 public class KibanaInformationData {
     private List<InformationKibanaCountryArchived> kibanaCountryList;
+    private Integer page;
+    private Integer size;
+    private Long totalRows;
+    private Long totalPages;
 }

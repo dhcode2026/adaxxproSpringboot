@@ -7,5 +7,8 @@ import com.adz.adzimpression.payload.kibanacountryarchived.ApiResponseKibanaCoun
 public interface KibanaDeviceArchivedService {
 
 
-    ApiResponseKibanadeviceArchived getAllKibanaDevice(ApiRequestKibanaDeviceArchived apiRequestKibanaDeviceArchived);
+    ApiResponseKibanadeviceArchived getAllKibanaDevice(
+            ApiRequestKibanaDeviceArchived apiRequestKibanaDeviceArchived,
+            Integer page,
+            Integer size);
 }

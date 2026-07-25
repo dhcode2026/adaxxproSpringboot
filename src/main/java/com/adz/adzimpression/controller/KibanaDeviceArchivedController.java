@@ -16,8 +16,15 @@ public class KibanaDeviceArchivedController {
     private final KibanaDeviceArchivedService KibanaDeviceArchivedService;
 
     @PostMapping("/getAllKibanaDeviceArchived")
-    public ResponseEntity<ApiResponseKibanadeviceArchived> getAllKibanaDevice(@RequestBody ApiRequestKibanaDeviceArchived apiRequestKibanaDeviceArchived) {
-        return ResponseEntity.ok(KibanaDeviceArchivedService.getAllKibanaDevice(apiRequestKibanaDeviceArchived));
+    public ResponseEntity<ApiResponseKibanadeviceArchived> getAllKibanaDevice(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestBody ApiRequestKibanaDeviceArchived apiRequestKibanaDeviceArchived) {
+        return ResponseEntity.ok(
+                KibanaDeviceArchivedService.getAllKibanaDevice(
+                apiRequestKibanaDeviceArchived,
+                        page,
+                        size));
     }
 
 }

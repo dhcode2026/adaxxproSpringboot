@@ -24,8 +24,31 @@ public interface KibanaCountrtArchivedRepository extends JpaRepository<KibanaCou
     count(exchange) AS yesterdayAuction
 FROM publish_inventory
 GROUP BY country, region, city, adz_type, exchange, observedcpm
+  LIMIT :limit OFFSET :offset
             """,nativeQuery = true)
-    List<InformationKibanaCountryArchived> findAllData();
+    List<InformationKibanaCountryArchived> findAllData(
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
+
+    @Query(value = """
+SELECT COUNT(*) FROM (
+    SELECT country,
+           region,
+           city,
+           adz_type,
+           exchange,
+           observedcpm
+    FROM publish_inventory
+    GROUP BY country,
+             region,
+             city,
+             adz_type,
+             exchange,
+             observedcpm
+) t
+""", nativeQuery = true)
+    Long getTotalCount();
 
 
 

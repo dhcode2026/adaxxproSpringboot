@@ -7,6 +7,7 @@ import com.adz.adzimpression.payload.kibanaformula.SummaryHourlyDTO;
 import com.adz.adzimpression.service.kibanaformulaarchived.KibanaFormulaArchivedService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,17 +27,18 @@ public class KibanaFormulaArchivedController {
     }
 
     @PostMapping("/getKibanaFormulaArchivedFilter")
-    public ResponseEntity<List<SummaryDailyDTO>> getKibanaFormulaArchivedFilter(
-            @RequestBody ApiRequestKibanaFormulaArchived apiRequestKibanaFormulaArchived,HttpServletRequest request)
+    public ResponseEntity<Page<SummaryDailyDTO>> getKibanaFormulaArchivedFilter(
+            @RequestBody ApiRequestKibanaFormulaArchived apiRequestKibanaFormulaArchived,HttpServletRequest request, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size)
     {
        if(apiRequestKibanaFormulaArchived.isDetailReport()==true)
        {
            return ResponseEntity.ok(
-                   kibanaFormulaArchivedService.getKibanaFormulaArchivedFilterDetails(apiRequestKibanaFormulaArchived,request )
+                   kibanaFormulaArchivedService.getKibanaFormulaArchivedFilterDetails(apiRequestKibanaFormulaArchived,request,page,size)
                    );
        }
         return ResponseEntity.ok(
-                kibanaFormulaArchivedService.getKibanaFormulaArchivedFilter(apiRequestKibanaFormulaArchived)
+                kibanaFormulaArchivedService.getKibanaFormulaArchivedFilter(apiRequestKibanaFormulaArchived,page, size)
         );
     }
 

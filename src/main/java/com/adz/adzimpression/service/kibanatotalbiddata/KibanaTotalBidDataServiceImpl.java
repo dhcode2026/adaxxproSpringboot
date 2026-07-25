@@ -7,6 +7,7 @@ import com.adz.adzimpression.payload.kibanatotalbiddata.KibanaTotalBidDataData;
 import com.adz.adzimpression.repository.KibanaTotalBidDataRepository;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
@@ -19,6 +20,10 @@ public class KibanaTotalBidDataServiceImpl implements KibanaTotalBidDataService 
     private final ModelMapper modelMapper;
 
     @Override
+    @Cacheable(
+            value = "KibanaTotalBidData",
+            key = "'all'"
+    )
     public ApiResponseKibanaTotalBidData getAllKibanaTotalBidData() {
 
         List<InformationKibanaTotalBidData> informationKibanaTotalBidData = kibanaTotalBidDataRepository.findAll()

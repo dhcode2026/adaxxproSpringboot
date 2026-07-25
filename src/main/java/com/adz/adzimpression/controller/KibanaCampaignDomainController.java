@@ -16,8 +16,8 @@ public class KibanaCampaignDomainController {
     private final KibanaCampaignDomainService kibanaCampaignDomainService;
 
     @PostMapping("/getAllKibanaCampaignDomain")
-    public ResponseEntity<ApiResponseKibanaCampaignDomain> getAllKibanaCampaignDomain(@RequestBody ApiRequestKibanaCampaignDomain apiRequestKibanaCampaignDomain, HttpServletRequest request)
+    public ResponseEntity<ApiResponseKibanaCampaignDomain> getAllKibanaCampaignDomain(@RequestBody ApiRequestKibanaCampaignDomain apiRequestKibanaCampaignDomain, HttpServletRequest request,@RequestParam int size, @RequestParam int page)
     {
-        return ResponseEntity.ok(kibanaCampaignDomainService.getAllKibanaCampaignDomain(apiRequestKibanaCampaignDomain,request));
+        return ResponseEntity.ok(kibanaCampaignDomainService.getAllKibanaCampaignDomain(apiRequestKibanaCampaignDomain,request,page,size));
     }
 }

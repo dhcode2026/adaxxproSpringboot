@@ -8,7 +8,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Date;
 
 public interface ConversionService {
-    ApiResponseConversion getAllConversion(HttpServletRequest httpServletRequest);
+    ApiResponseConversion getAllConversion(
+            Integer page,
+            Integer size,
+            HttpServletRequest httpServletRequest);
 
     ApiResponseConversion createConversion(ApiRequestConversion apiRequestConversion,HttpServletRequest httpServletRequest);
 

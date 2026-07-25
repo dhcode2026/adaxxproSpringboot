@@ -3,7 +3,10 @@ package com.adz.adzimpression.model;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +23,8 @@ public class Category implements Serializable {
     private Long categoryId;
     private String categoryCode;
     private String name;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
 
     @OneToMany(mappedBy = "category",fetch = FetchType.LAZY,cascade = CascadeType.ALL)

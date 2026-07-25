@@ -9,9 +9,11 @@ import com.adz.adzimpression.payload.conversionevent.ApiRequestConversionEvent;
 import com.adz.adzimpression.payload.conversionevent.ApiResponseConversionEvent;
 import com.adz.adzimpression.payload.conversionevent.ConversionEventData;
 import com.adz.adzimpression.payload.conversionevent.InformationConversionEvent;
+import com.adz.adzimpression.repository.AdminRepository;
 import com.adz.adzimpression.repository.BrandRepository;
 import com.adz.adzimpression.repository.ConversionEventRepository;
 import com.adz.adzimpression.repository.ConversionRepository;
+import com.adz.adzimpression.security.service.SecurityRoleHelper;
 import com.adz.adzimpression.service.AuditLogService.AuditLogServiceImpl;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
@@ -31,15 +33,50 @@ public class ConversionEventServiceImpl implements ConversionEventService {
     private  ConversionRepository conversionRepository;
     private  ModelMapper modelMapper;
     private  AuditLogServiceImpl auditLogServiceImpl;
+    private SecurityRoleHelper roleHelper;
+    private AdminRepository adminRepository;
 
     @Override
-    public ApiResponseConversionEvent getAllConversionEvent(ApiRequestConversionEvent request) {
+    public ApiResponseConversionEvent getAllConversionEvent(ApiRequestConversionEvent request,HttpServletRequest header) {
 
-        List<InformationConversionEvent> informationConversionEvent=conversionEventRepository
-                .findAllData(request.getConversionId());
 
-        return buildResponse(200,informationConversionEvent ,"Conversion Event data fetched successfully");
-    }
+        if(roleHelper.isSuperAdmin()){
+            List<InformationConversionEvent> informationConversionEvent=conversionEventRepository
+                    .findAllData(request.getConversionId());
+            return buildResponse(200,informationConversionEvent ,"Conversion Event data fetched successfully");
+        }
+        else if(roleHelper.isAgency()){
+            List<Long> conversionIds=conversionEventRepository.findConversionIdsByAgency(Long.valueOf(header.getHeader("userId")));
+
+            List<InformationConversionEvent> informationConversionEvent=conversionEventRepository
+                    .conversioneventAgency(Long.valueOf(header.getHeader("userId")),conversionIds);
+            return buildResponse(200,informationConversionEvent ,"Conversion Event data fetched successfully");
+        }
+        else if(roleHelper.isAdvertiser()){
+            List<Long> conversionIds=conversionEventRepository.findConversionIdsByAdvertise(Long.valueOf(header.getHeader("userId")));
+
+            List<InformationConversionEvent> informationConversionEvent=conversionEventRepository
+                    .conversioneventAdvertiser(Long.valueOf(header.getHeader("userId")),conversionIds);
+            return buildResponse(200,informationConversionEvent ,"Conversion Event data fetched successfully");
+        }
+
+        else if(roleHelper.isAccountManager()){
+            List<Long> advertiserIds = adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(header.getHeader("userId")));
+            List<Long> conversionIds=conversionEventRepository.findConversionIdsByAdvertiser(Long.valueOf(header.getHeader("userId")), advertiserIds);
+
+            List<InformationConversionEvent> informationConversionEvent=conversionEventRepository
+                    .findConversionIdsByAccountManager(Long.valueOf(header.getHeader("userId")),conversionIds);
+            return buildResponse(200,informationConversionEvent ,"Conversion Event data fetched successfully");
+        }
+
+      else{
+            List<InformationConversionEvent> informationConversionEvent=conversionEventRepository
+                    .findAllData(request.getConversionId());
+            return buildResponse(200,informationConversionEvent ,"Conversion Event data fetched successfully");
+
+        }
+
+  }
 
     @Override
     public ApiResponseConversionEvent createConversionEvent(ApiRequestConversionEvent request, HttpServletRequest header) {
@@ -48,6 +85,9 @@ public class ConversionEventServiceImpl implements ConversionEventService {
                 .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.CONVERSION,"Conversion not found"));
        conversion.setConversionId(conversion.getConversionId());
         ConversionEvent conversionEvent=modelMapper.map(request,ConversionEvent.class);
+
+
+
         ConversionEvent savedConversionEvent= conversionEventRepository.save(conversionEvent);
         auditLogServiceImpl.auditlogsave("Conversion Event",savedConversionEvent.getConversionEventId(), Long.valueOf(header.getHeader("userId")),"Created",request);
        return buildResponse(201, List.of(modelMapper.map(savedConversionEvent,InformationConversionEvent.class)),"Conversion Event Created Successfully");

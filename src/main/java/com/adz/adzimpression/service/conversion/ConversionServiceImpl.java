@@ -37,46 +37,217 @@ public class ConversionServiceImpl implements ConversionService {
     private  AdminRepository adminRepository;
 
     @Override
-    public ApiResponseConversion getAllConversion(HttpServletRequest httpServletRequest) {
+    public ApiResponseConversion getAllConversion(
+            Integer page,
+            Integer size,
+            HttpServletRequest httpServletRequest) {
 
 
-        if(roleHelper.isSuperAdmin())
-        {
+//        if(roleHelper.isSuperAdmin())
+//        {
+//
+//            List<InformationConversion> informationConversions = conversionRepository.findAll()
+//                    .stream().map(this::mapToInfo).toList();
+//            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+//        }
 
-            List<InformationConversion> informationConversions=conversionRepository.findAll()
-                    .stream().map(this::mapToInfo).toList();
-            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+        if (roleHelper.isSuperAdmin()) {
+
+            int offset = (page - 1) * size;
+
+            List<InformationConversion> informationConversions =
+                    conversionRepository.findAllRecord(size, offset);
+
+            Long totalRows = conversionRepository.getTotalCount();
+
+            return buildResponse(
+                    200,
+                    informationConversions,
+                    page,
+                    size,
+                    totalRows,
+                    "Conversions fetched successfully");
         }
         else if (roleHelper.isAgency())
         {
 
-            List<InformationConversion> informationConversions=conversionRepository.findAllAgencyRecord(Long.valueOf(httpServletRequest.getHeader("userId")));
-            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+//            List<InformationConversion> informationConversions =
+//                    conversionRepository.findAllAgencyRecord(
+//                            Long.valueOf(httpServletRequest.getHeader("userId"))
+//                    );
+
+            Long userId = Long.valueOf(httpServletRequest.getHeader("userId"));
+
+            int offset = (page - 1) * size;
+
+            List<InformationConversion> informationConversions =
+                    conversionRepository.findAllAgencyRecord(
+                            userId,
+                            size,
+                            offset);
+
+//            return buildResponse(
+//                    200,informationConversions,
+//                    "Conversions fetched successfully");
+
+            Long totalRows =
+                    conversionRepository.getAgencyTotalCount(userId);
+
+            return buildResponse(
+                    200,
+                    informationConversions,
+                    page,
+                    size,
+                    totalRows,
+                    "Conversions fetched successfully");
         }
         else if(roleHelper.isAdvertiser())
         {
-            List<InformationConversion> informationConversions=conversionRepository.findAllAdvertiserRecord(Long.valueOf(httpServletRequest.getHeader("userId")));
-            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+//            List<InformationConversion> informationConversions =
+//                    conversionRepository.findAllAdvertiserRecord(
+//                            Long.valueOf(httpServletRequest.getHeader("userId")));
+
+            Long userId = Long.valueOf(httpServletRequest.getHeader("userId"));
+
+            int offset = (page - 1) * size;
+
+            List<InformationConversion> informationConversions =
+                    conversionRepository.findAllAdvertiserRecord(
+                            userId,
+                            size,
+                            offset);
+
+
+//            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+            Long totalRows =
+                    conversionRepository.getAdvertiserTotalCount(userId);
+
+            return buildResponse(
+                    200,
+                    informationConversions,
+                    page,
+                    size,
+                    totalRows,
+                    "Conversions fetched successfully");
+
         }
         else if(roleHelper.isAccountManager())
         {
-            List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(httpServletRequest.getHeader("userId")));
+//            List<Long> advertiser_id =
+//                    adminRepository.findAdvertiserIdsByAccountManagerId(
+//                            Long.valueOf(httpServletRequest.getHeader("userId")));
 
-            List<InformationConversion> informationConversions = conversionRepository.findAllAccountManagerRecord(Long.valueOf(httpServletRequest.getHeader("userId")),advertiser_id);
-            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+
+//            List<InformationConversion> informationConversions =
+//                    conversionRepository.findAllAccountManagerRecord(
+//                            Long.valueOf(httpServletRequest.getHeader("userId")),
+//                            advertiser_id);
+
+            Long userId = Long.valueOf(httpServletRequest.getHeader("userId"));
+
+            int offset = (page - 1) * size;
+
+            List<Long> advertiserIds =
+                    adminRepository.findAdvertiserIdsByAccountManagerId(userId);
+
+            List<InformationConversion> informationConversions =
+                    conversionRepository.findAllAccountManagerRecord(
+                            userId,
+                            advertiserIds,
+                            size,
+                            offset);
+
+
+//            return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+            Long totalRows =
+                    conversionRepository.getAccountManagerTotalCount(
+                            userId,
+                            advertiserIds);
+
+            return buildResponse(
+                    200,
+                    informationConversions,
+                    page,
+                    size,
+                    totalRows,
+                    "Conversions fetched successfully");
 
         }
         else
         {
             if(httpServletRequest.getHeader("advertiserId")!=null)
             {
-                List<InformationConversion> informationConversions=conversionRepository.findAllUserRecordWithAdvertiser(httpServletRequest.getHeader("userId"),httpServletRequest.getHeader("advertiserId"));
-                return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+//                List<InformationConversion> informationConversions =
+//                        conversionRepository.findAllUserRecordWithAdvertiser(
+//                                httpServletRequest.getHeader("userId"),
+//                                httpServletRequest.getHeader("advertiserId"));
+
+                String userId = httpServletRequest.getHeader("userId");
+                String advertiserId = httpServletRequest.getHeader("advertiserId");
+
+                int offset = (page - 1) * size;
+
+                List<InformationConversion> informationConversions =
+                        conversionRepository.findAllUserRecordWithAdvertiser(
+                                userId,
+                                advertiserId,
+                                size,
+                                offset);
+
+//                return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+                Long totalRows =
+                        conversionRepository.getUserAdvertiserTotalCount(
+                                userId,
+                                advertiserId);
+
+                return buildResponse(
+                        200,
+                        informationConversions,
+                        page,
+                        size,
+                        totalRows,
+                        "Conversions fetched successfully");
             }
             else
             {
-                List<InformationConversion> informationConversions=conversionRepository.findAllUserRecordWithAgency(httpServletRequest.getHeader("userId"),httpServletRequest.getHeader("agencyId"));
-                return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+//                List<InformationConversion> informationConversions =
+//                        conversionRepository.findAllUserRecordWithAgency(
+//                                httpServletRequest.getHeader("userId"),
+//                                httpServletRequest.getHeader("agencyId"));
+
+                String userId = httpServletRequest.getHeader("userId");
+                String agencyId = httpServletRequest.getHeader("agencyId");
+
+                int offset = (page - 1) * size;
+
+                List<InformationConversion> informationConversions =
+                        conversionRepository.findAllUserRecordWithAgency(
+                                userId,
+                                agencyId,
+                                size,
+                                offset);
+
+//                return buildResponse(200,informationConversions,"Conversions fetched successfully");
+
+                Long totalRows =
+                        conversionRepository.getUserAgencyTotalCount(
+                                userId,
+                                agencyId);
+
+                return buildResponse(
+                        200,
+                        informationConversions,
+                        page,
+                        size,
+                        totalRows,
+                        "Conversions fetched successfully");
             }
 
         }
@@ -114,6 +285,7 @@ public class ConversionServiceImpl implements ConversionService {
             }
 
         }
+        conversion.setUserId(Long.parseLong(httpServletRequest.getHeader("userId")));
 
         if(conversion.getOtherValue()!=null)
         {
@@ -131,7 +303,10 @@ public class ConversionServiceImpl implements ConversionService {
 
         Conversion savedConversion=conversionRepository.save(conversion);
         auditLogServiceImpl.auditlogsave("Conversion",savedConversion.getConversionId(), Long.valueOf(httpServletRequest.getHeader("userID")),"Created",requestConversion);
-        return buildResponse(201,Collections.singletonList(mapToInfo(savedConversion)),"Conversion created successfully");
+        return buildResponse(
+                201,
+                Collections.singletonList(mapToInfo(savedConversion)),
+                "Conversion created successfully");
     }
 
     @Override
@@ -217,8 +392,40 @@ public class ConversionServiceImpl implements ConversionService {
                 .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.CONVERSION,"Conversion not found"));
     }
 
-    private ApiResponseConversion buildResponse(int statusCode, List<InformationConversion> data, String message)
+    private ApiResponseConversion buildResponse(
+            int statusCode,
+            List<InformationConversion> data,
+            Integer page,
+            Integer size,
+            Long totalRows,
+            String message)
     {
-        return new ApiResponseConversion(statusCode, new ConversionData(data==null?Collections.emptyList():data), message);
+        Long totalPages = (long) Math.ceil((double) totalRows / size);
+        return new ApiResponseConversion(
+                statusCode,
+                new ConversionData(
+                        data==null?Collections.emptyList():data,
+                        page,
+                        size,
+                        totalRows,
+                        totalPages), message);
+    }
+
+    private ApiResponseConversion buildResponse(
+            int statusCode,
+            List<InformationConversion> data,
+            String message) {
+
+        return new ApiResponseConversion(
+                statusCode,
+                new ConversionData(
+                        data == null ? Collections.emptyList() : data,
+                        null,
+                        null,
+                        null,
+                        null
+                ),
+                message
+        );
     }
 }

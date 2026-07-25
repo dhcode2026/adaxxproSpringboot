@@ -45,9 +45,7 @@ public class DealServiceImpl implements DealService {
 
         boolean DealTypeIdExist=dealRepository.existsByDealTypeId(apiRequestDeal.getDealTypeId());
 
-        if(DealTypeIdExist){
-            throw new ResourceAlreadyExistsException(409,"Deal Type Already Exists");
-        }
+
         Deal deal=new Deal();
         deal.setExchange(apiRequestDeal.getExchange());
         deal.setExchangeId(apiRequestDeal.getExchangeId());

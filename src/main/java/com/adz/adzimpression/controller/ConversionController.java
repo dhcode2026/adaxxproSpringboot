@@ -19,9 +19,12 @@ public class ConversionController {
     private final ConversionService conversionService;
 
     @GetMapping("/getAllConversion")
-    public ResponseEntity<ApiResponseConversion> getAllConversion(HttpServletRequest httpServletRequest)
+    public ResponseEntity<ApiResponseConversion> getAllConversion(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            HttpServletRequest httpServletRequest)
     {
-        return  ResponseEntity.ok(conversionService.getAllConversion(httpServletRequest));
+        return  ResponseEntity.ok(conversionService.getAllConversion(page, size,httpServletRequest));
     }
 
 

@@ -6,7 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "campaign_os_versions")
@@ -27,5 +30,7 @@ public class CampaignOsVersions implements Serializable {
     private String ostype;
     private String minVersion;
     private String maxVersion;
+    @CreationTimestamp
+    private LocalDateTime createdAt;
 
 }

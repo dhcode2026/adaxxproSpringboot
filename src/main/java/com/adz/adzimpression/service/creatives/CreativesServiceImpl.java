@@ -19,29 +19,43 @@ import com.adz.adzimpression.service.cdn.Cdn77StorageService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 import org.modelmapper.ModelMapper;
+
+import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class CreativesServiceImpl implements CreativesService {
 
-    private CreativesRepository creativesRepository;
-    private BrandRepository brandRepository;
-    private BannerAudioRepository bannerAudioRepository;
-    private ModelMapper mapper;
-    private BannerVideosRepository bannerVideosRepository;
-    private BannerNativeRepository bannerNativeRepository;
-    private BannerImageRepository bannerImageRepository;
-    private BannerSizeRepository bannerSizeRepository;
-    private Cdn77StorageService storageService;
-    private CampaignRepository campaignRepository;
-    private AuditLogServiceImpl auditLogServiceImpl;
-    private SecurityRoleHelper roleHelper;
-    private AdminRepository adminRepository;
+
+    @Value("${creatives.main.domain}")
+    private String creativesMainDomain;
+
+    private final CreativesRepository creativesRepository;
+    private final BrandRepository brandRepository;
+    private final BannerAudioRepository bannerAudioRepository;
+    private final ModelMapper mapper;
+    private final BannerVideosRepository bannerVideosRepository;
+    private final BannerNativeRepository bannerNativeRepository;
+    private final BannerImageRepository bannerImageRepository;
+    private final BannerSizeRepository bannerSizeRepository;
+    private final Cdn77StorageService storageService;
+    private final CampaignRepository campaignRepository;
+    private final AuditLogServiceImpl auditLogServiceImpl;
+    private final SecurityRoleHelper roleHelper;
+    private final AdminRepository adminRepository;
+
+
 
 
     @Override
@@ -93,60 +107,126 @@ public class CreativesServiceImpl implements CreativesService {
     @Override
     public ApiResponseCreatives createCreatives(ApiRequestCreatives apiRequestCreatives, Long brandId, HttpServletRequest httpServletRequest) {
 
-     Brand brand=brandRepository.findById(brandId)
+        Brand brand=brandRepository.findById(brandId)
                 .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.BRAND,"Brand Not Found"));
 
-     switch (apiRequestCreatives.getType()) {
+        String Creative_path = " ";
+
+
+        switch (apiRequestCreatives.getType()) {
+
+
 
             case  "video": {
+
                 String cdnUrl = storageService.uploadBase64File(
                         apiRequestCreatives.getVideo(),
                         apiRequestCreatives.getType(),
                         "mp4"
                 );
 
-                apiRequestCreatives.setVideo(cdnUrl);
+                try {
+                    byte[] fileBytes = Base64.getDecoder().decode(apiRequestCreatives.getVideo());
+                    apiRequestCreatives.setVideo(cdnUrl);
+                    String local_filename = UUID.randomUUID() + "." + "mp4";
+                    Path folderPath = Paths.get("uploads", apiRequestCreatives.getType());
+                    Files.createDirectories(folderPath);
+
+                    Path filePath = folderPath.resolve(local_filename);
+                    Files.write(filePath, fileBytes);
+
+
+
+
+                }
+                catch (Exception ex){
+                    System.out.println("Error in saving video locally: " + ex.getMessage());
+                }
 
             }
             break;
 
-         case  "audio": {
-             String cdnUrl = storageService.uploadBase64File(
-                     apiRequestCreatives.getAudio(),
-                     apiRequestCreatives.getType(),
-                     "mp3"
-             );
-             apiRequestCreatives.setAudio(cdnUrl);
-         }
-         break;
+            case  "audio": {
+                String cdnUrl = storageService.uploadBase64File(
+                        apiRequestCreatives.getAudio(),
+                        apiRequestCreatives.getType(),
+                        "mp3"
+                );
+                try {
+                    byte[] fileBytes = Base64.getDecoder().decode(apiRequestCreatives.getAudio());
+                    apiRequestCreatives.setAudio(cdnUrl);
+                    String local_filename = UUID.randomUUID() + "." + "mp3";
+                    Path folderPath = Paths.get("uploads", apiRequestCreatives.getType());
+                    Files.createDirectories(folderPath);
 
-         case "banner": {
-             String cdnUrl = storageService.uploadBase64File(
-                     apiRequestCreatives.getImage(),
-                     apiRequestCreatives.getType(),
-                     apiRequestCreatives.getContenttype().equals("image/gif") ?"gif":"png"
-             );
+                    Path filePath = folderPath.resolve(local_filename);
+                    Files.write(filePath, fileBytes);
+                }
+                catch (Exception ex){
+                    System.out.println("Error in saving video locally: " + ex.getMessage());
+                }
+                apiRequestCreatives.setAudio(cdnUrl);
+            }
+            break;
 
-              apiRequestCreatives.setImage(cdnUrl);
-         }
-         break;
+            case "banner": {
+                String cdnUrl = storageService.uploadBase64File(
+                        apiRequestCreatives.getImage(),
+                        apiRequestCreatives.getType(),
+                        apiRequestCreatives.getContenttype().equals("image/gif") ?"gif":"png"
+                );
+                try {
+                    byte[] fileBytes = Base64.getDecoder().decode(apiRequestCreatives.getImage());
+                    apiRequestCreatives.setImage(cdnUrl);
+                    String local_filename = UUID.randomUUID() + "." + "png";
+                    Path folderPath = Paths.get("uploads", apiRequestCreatives.getType());
+                    Files.createDirectories(folderPath);
 
-         case "native":
-         {
-             String cdnUrl = storageService.uploadBase64File(
-                     apiRequestCreatives.getImage(),
-                     apiRequestCreatives.getType(),
-                     "png"
-             );
-             apiRequestCreatives.setImage(cdnUrl);
+                    Path filePath = folderPath.resolve(local_filename);
+                    Files.write(filePath, fileBytes);
+                    Creative_path = filePath.toAbsolutePath().toUri().toString();
+                }
+                catch (Exception ex){
+                    System.out.println("Error in saving video locally: " + ex.getMessage());
+                }
 
-         }
+                apiRequestCreatives.setImage(cdnUrl);
 
-           break;
-     };
+            }
+            break;
+
+            case "native":
+            {
+                String cdnUrl = storageService.uploadBase64File(
+                        apiRequestCreatives.getImage(),
+                        apiRequestCreatives.getType(),
+                        "png"
+                );
+
+                try {
+                    byte[] fileBytes = Base64.getDecoder().decode(apiRequestCreatives.getImage());
+                    apiRequestCreatives.setImage(cdnUrl);
+
+                    String local_filename = UUID.randomUUID() + "." + "png";
+                    Path folderPath = Paths.get("uploads", apiRequestCreatives.getType());
+                    Files.createDirectories(folderPath);
+
+                    Path filePath = folderPath.resolve(local_filename);
+                    Files.write(filePath, fileBytes);
+                }
+                catch (Exception ex){
+                    System.out.println("Error in saving video locally: " + ex.getMessage());
+                }
+                apiRequestCreatives.setImage(cdnUrl);
+            }
+
+            break;
+        };
+
 
         Creatives creatives=mapper.map(apiRequestCreatives,Creatives.class);
         creatives.setBrands(brand);
+        creatives.setCreativePath(Creative_path);
 
         if ("banner".equalsIgnoreCase(creatives.getType())) {
             saveBannerSizeIfNotExists(creatives.getWidth(), creatives.getHeight());
@@ -174,7 +254,6 @@ public class CreativesServiceImpl implements CreativesService {
             else{
                 creatives.setUserId(Long.parseLong(httpServletRequest.getHeader("userId")));
                 creatives.setAgencyId(Long.parseLong(httpServletRequest.getHeader("agencyId")));
-
             }
 
         }
@@ -198,148 +277,164 @@ public class CreativesServiceImpl implements CreativesService {
     @Override
     public String linkToCampaign(ApiRequestLinkToCampaign apiRequestLinkToCampaign , HttpServletRequest header) {
 
-     List<Long> creativesList=apiRequestLinkToCampaign.getCreatives();
-     List<Long> campaignList=apiRequestLinkToCampaign.getCampaignIds();
+        List<Long> creativesList=apiRequestLinkToCampaign.getCreatives();
+        List<Long> campaignList=apiRequestLinkToCampaign.getCampaignIds();
 
-     for (Long creativeId : creativesList) {
+        for (Long creativeId : creativesList) {
 
-         Creatives creatives=findByIdOrThrow(creativeId);
-         creatives.setLinkToCampaign(true);
-         creativesRepository.save(creatives);
+            Creatives creatives=findByIdOrThrow(creativeId);
+            creatives.setLinkToCampaign(true);
+            creativesRepository.save(creatives);
 
-     }
-
-
-     for (Long campaignId : campaignList) {
-
-        Campaign campaign= campaignRepository.findById(campaignId)
-                 .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.CAMPAIGN,"Campaign Not Found"));
+        }
 
 
-        if(campaign.getLinkedAds()!=null) {
+        for (Long campaignId : campaignList) {
 
-            if(campaign.getLinkedAds().containsAll(creativesList))
-            {
-                return "";
+            Campaign campaign= campaignRepository.findById(campaignId)
+                    .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.CAMPAIGN,"Campaign Not Found"));
+
+
+            if(campaign.getLinkedAds()!=null) {
+
+                if(campaign.getLinkedAds().containsAll(creativesList))
+                {
+                    return "";
+                }
+                campaign.getLinkedAds().addAll(creativesList);
+                campaignRepository.save(campaign);
             }
-            campaign.getLinkedAds().addAll(creativesList);
+            else
+            {
+                campaign.setLinkedAds(creativesList);
+                campaignRepository.save(campaign);
+            }
             campaignRepository.save(campaign);
+            for (Long creativeId : creativesList) {
+
+                Creatives creatives=findByIdOrThrow(creativeId);
+
+                String type=creatives.getType();
+
+                if(Objects.equals(type, "video"))
+                {
+                    creatives.setVastXml(genarateVastXML(creatives,campaign,null));
+                    BannerVideos bannerVideos=new BannerVideos(creatives.getCustomerId(),creatives.getSubId(),creatives.getType(),campaignId,creativeId,creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getVastVideoWidth(),creatives.getVastVideoHeight(),creatives.getVastVideoLinearity(),creatives.getBidEcpm(),creatives.getCur(),creatives.getVastVideoDuration(),creatives.getVastVideoType(),creatives.getVastVideoProtocol(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getTotalCost(),creatives.getDailyCost(),creatives.getDailyBudget(),creatives.getFrequencySpec(),creatives.getFrequencyExpire(),creatives.getFrequencyCount(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getHourlyBudget(),creatives.getName(),creatives.getTargetId(),creatives.getHourlyCost(),creatives.getVastVideoBitrate(),creatives.getMimeType(),creatives.getDeals(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getRules(),creatives.getInterstitial(),creatives.getExtSpec(),creatives.getAttr(),creatives.getVideo(),creatives.getDestinationUrl(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getVideoUrl(),creatives.getVideoUpload(),creatives.getContenttype(),creatives.getPosition(),creatives.getVastXml(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
+                    bannerVideosRepository.save(bannerVideos);
+                }
+                else if(Objects.equals(type, "audio"))
+                {
+                    BannerAudio bannerAudio=new BannerAudio(creatives.getCustomerId(),creatives.getSubId(),creatives.getType(),campaignId,creativeId,creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getAudioDuration(),creatives.getAudioBitrate(),creatives.getAudioProtocol(),creatives.getAudioApi(),creatives.getRules(),creatives.getInterstitial(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getExtSpec(),creatives.getAttr(),creatives.getAudio(),creatives.getAudioUrl(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getDestinationUrl(),creatives.getContenttype(),creatives.getAudioUpload(),creatives.getPosition(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
+                    bannerAudioRepository.save(bannerAudio);
+                }
+                else if (Objects.equals(type, "native"))
+                {
+                    BannerNative bannerNative=new BannerNative(creatives.getCustomerId(),creatives.getSubId(),creatives.getType(),campaignId,creativeId,creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getRules(),creatives.getInterstitial(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getNativeAssets(),creatives.getNativeLink(),creatives.getNativeTrkUrls(),creatives.getNativeJsTracker(),creatives.getNativeContext(),creatives.getNativeContextsubtyp(),creatives.getNativePlcmttype(),creatives.getNativePlcmtct(),creatives.getExtSpec(),creatives.getAttr(),creatives.getCur(),creatives.getImageUrl(),creatives.getDestinationUrl(),creatives.getImpressionTrackingUrl(),creatives.getBrandDomain(),creatives.getDestinationUrl(),creatives.getHeadLine(),creatives.getBrandDomain(),creatives.getCtaText(),creatives.getSponsoredLabel(),creatives.getMediaType(),creatives.getVideo(),creatives.getIconLogo(),creatives.getContenttype(),creatives.getIconType(),creatives.getPosition(),creatives.getLink(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
+                    bannerNativeRepository.save(bannerNative);
+
+                }
+                else if (Objects.equals(type, "banner"))
+                {
+
+                    Integer width = creatives.getWidth();
+                    String destinationUrl=creatives.getDestinationUrl();
+                    Integer height =creatives.getHeight() ;
+                    String cdnUrl=creatives.getImage();
+
+                    String mmpClickTrackingUrl = campaign.getMmpClickTrackingUrl();
+                    String mmpImpressionTrackingUrl = campaign.getMmpImpressionTrackingUrl();
+
+                    String html =
+                            "<img src=\"{impression_url}&redirect="+mmpImpressionTrackingUrl+"&creatives_impression_url="+creatives.getImpressionTrackingUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&cmp=0\" width=\"1\" height=\"1\" style=\"display:none;\" />\n"
+                                    + "\n"
+                                    + "<a href=\"{click_url}&redirect="+mmpClickTrackingUrl+"&creatives_click_url="+creatives.getDestinationUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&clk=0\" target=\"_blank\">\n"
+                                    + "  <img src=\""+cdnUrl+"\" width=\""+width+"\" height=\""+height+"\" border=\"0\" />\n"
+                                    + "</a>";
+                    creatives.setHtmltemplate(html);
+                    BannerImage bannerImage=new BannerImage(creatives.getCustomerId(),campaignId,creativeId,creatives.getSubId(),creatives.getType(),creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getWidth(),creatives.getHeight(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getContenttype(),creatives.getImageUrl(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getTargetId(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getFrequencySpec(),creatives.getFrequencyExpire(),creatives.getFrequencyCount(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getRules(),creatives.getPosition(),creatives.getInterstitial(),creatives.getExtSpec(),creatives.getAttr(),creatives.getImage(),creatives.getBannerSize(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getImageUpload(),creatives.getDestinationUrl(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
+                    bannerImageRepository.save(bannerImage);
+                }
+            }
         }
-        else
+
+        auditLogServiceImpl.auditlogsave("link To Campaign(creative)",Long.valueOf(0), Long.valueOf(header.getHeader("userId")),"link to campaign",apiRequestLinkToCampaign);
+
+        return "linkToCampaign success";
+    }
+
+    private String genarateVastXML(Creatives creatives, Campaign campaign,Long campaignId) {
+        String video = creatives.getVideo();
+        String destinationUrl = creatives.getDestinationUrl();
+        String impressionTrackingUrl = creatives.getImpressionTrackingUrl();
+        Integer vastVideoWidth = creatives.getVastVideoWidth();
+        Integer vastVideoHeight = creatives.getVastVideoHeight();
+        Integer vastVideoDuration = creatives.getVastVideoDuration();
+
+        String mmpImpressionTrackingUrl=null;
+        String mmpClickTrackingUrl=null;
+
+        if(campaign.getMmpImpressionTrackingUrl()!=null)
         {
-            campaign.setLinkedAds(creativesList);
-            campaignRepository.save(campaign);
+             mmpImpressionTrackingUrl= campaign.getMmpImpressionTrackingUrl();
+
         }
-         campaignRepository.save(campaign);
-         for (Long creativeId : creativesList) {
 
-             Creatives creatives=findByIdOrThrow(creativeId);
+        if(campaign.getMmpClickTrackingUrl()!=null)
+        {
+             mmpClickTrackingUrl = campaign.getMmpClickTrackingUrl();
 
-             String type=creatives.getType();
-
-             if(Objects.equals(type, "video"))
-             {
-
-                 String video = creatives.getVideo();
-                 String destinationUrl = creatives.getDestinationUrl();
-                 String impressionTrackingUrl = creatives.getImpressionTrackingUrl();
-                 Integer vastVideoWidth = creatives.getVastVideoWidth();
-                 Integer vastVideoHeight = creatives.getVastVideoHeight();
-                 Integer vastVideoDuration = creatives.getVastVideoDuration();
-                 String mmpClickTrackingUrl = campaign.getMmpClickTrackingUrl();
-                 String mmpImpressionTrackingUrl = campaign.getMmpImpressionTrackingUrl();
-
-                 String vastXml =
-                         "{"
-                                 + "  \"VAST\": {"
-                                 + "    \"version\": \"3.0\","
-                                 + "    \"Ad\": {"
-                                 + "      \"id\": \"video-ad-1\","
-                                 + "      \"InLine\": {"
-                                 + "        \"AdSystem\": \"RTB Engine\","
-                                 + "        \"AdTitle\": \"Sample Video Ad\","
-                                 + "        \"Impression\": \"{impression_url}&redirect=" + impressionTrackingUrl + "\","
-                                 + "        \"Creatives\": ["
-                                 + "          {"
-                                 + "            \"Creative\": {"
-                                 + "              \"Linear\": {"
-                                 + "                \"Duration\": \"" + vastVideoDuration + "\","
-                                 + "                \"TrackingEvents\": ["
-                                 + "                  {\"event\": \"start\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=start\"},"
-                                 + "                  {\"event\": \"firstQuartile\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=25\"},"
-                                 + "                  {\"event\": \"midpoint\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=50\"},"
-                                 + "                  {\"event\": \"thirdQuartile\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=75\"},"
-                                 + "                  {\"event\": \"complete\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=100\"},"
-                                 + "                  {\"event\": \"complete\", \"url\": \"{click_url}&redirect=" + mmpClickTrackingUrl + "\"},"
-                                 + "                  {\"event\": \"mute\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=mute\"},"
-                                 + "                  {\"event\": \"unmute\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=unmute\"},"
-                                 + "                  {\"event\": \"pause\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=pause\"},"
-                                 + "                  {\"event\": \"resume\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=resume\"},"
-                                 + "                  {\"event\": \"fullscreen\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=fullscreen\"}"
-                                 + "                ],"
-                                 + "                \"VideoClicks\": {"
-                                 + "                  \"ClickThrough\": \"https://ttrk.ringocount.com/t/MTgzNV8xNzcw/?p1=\""
-                                 + "                },"
-                                 + "                \"MediaFiles\": ["
-                                 + "                  {"
-                                 + "                    \"delivery\": \"progressive\","
-                                 + "                    \"type\": \"video/mp4\","
-                                 + "                    \"width\": " + vastVideoWidth + ","
-                                 + "                    \"height\": " + vastVideoHeight + ","
-                                 + "                    \"bitrate\": 800,"
-                                 + "                    \"url\": \"" + video + "\""
-                                 + "                  }"
-                                 + "                ]"
-                                 + "              }"
-                                 + "            }"
-                                 + "          }"
-                                 + "        ]"
-                                 + "      }"
-                                 + "    }"
-                                 + "  }"
-                                 + "}";
-                 creatives.setVastXml(vastXml);
-                 BannerVideos bannerVideos=new BannerVideos(creatives.getCustomerId(),creatives.getSubId(),creatives.getType(),campaignId,creativeId,creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getVastVideoWidth(),creatives.getVastVideoHeight(),creatives.getVastVideoLinearity(),creatives.getBidEcpm(),creatives.getCur(),creatives.getVastVideoDuration(),creatives.getVastVideoType(),creatives.getVastVideoProtocol(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getTotalCost(),creatives.getDailyCost(),creatives.getDailyBudget(),creatives.getFrequencySpec(),creatives.getFrequencyExpire(),creatives.getFrequencyCount(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getHourlyBudget(),creatives.getName(),creatives.getTargetId(),creatives.getHourlyCost(),creatives.getVastVideoBitrate(),creatives.getMimeType(),creatives.getDeals(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getRules(),creatives.getInterstitial(),creatives.getExtSpec(),creatives.getAttr(),creatives.getVideo(),creatives.getDestinationUrl(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getVideoUrl(),creatives.getVideoUpload(),creatives.getContenttype(),creatives.getPosition(),creatives.getVastXml(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
-                 bannerVideosRepository.save(bannerVideos);
-             }
-             else if(Objects.equals(type, "audio"))
-             {
-                 BannerAudio bannerAudio=new BannerAudio(creatives.getCustomerId(),creatives.getSubId(),creatives.getType(),campaignId,creativeId,creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getAudioDuration(),creatives.getAudioBitrate(),creatives.getAudioProtocol(),creatives.getAudioApi(),creatives.getRules(),creatives.getInterstitial(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getExtSpec(),creatives.getAttr(),creatives.getAudio(),creatives.getAudioUrl(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getDestinationUrl(),creatives.getContenttype(),creatives.getAudioUpload(),creatives.getPosition(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
-                 bannerAudioRepository.save(bannerAudio);
-             }
-             else if (Objects.equals(type, "native"))
-             {
-                 BannerNative bannerNative=new BannerNative(creatives.getCustomerId(),creatives.getSubId(),creatives.getType(),campaignId,creativeId,creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getRules(),creatives.getInterstitial(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getNativeAssets(),creatives.getNativeLink(),creatives.getNativeTrkUrls(),creatives.getNativeJsTracker(),creatives.getNativeContext(),creatives.getNativeContextsubtyp(),creatives.getNativePlcmttype(),creatives.getNativePlcmtct(),creatives.getExtSpec(),creatives.getAttr(),creatives.getCur(),creatives.getImageUrl(),creatives.getDestinationUrl(),creatives.getImpressionTrackingUrl(),creatives.getBrandDomain(),creatives.getDestinationUrl(),creatives.getHeadLine(),creatives.getBrandDomain(),creatives.getCtaText(),creatives.getSponsoredLabel(),creatives.getMediaType(),creatives.getVideo(),creatives.getIconLogo(),creatives.getContenttype(),creatives.getIconType(),creatives.getPosition(),creatives.getLink(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
-                 bannerNativeRepository.save(bannerNative);
-
-             }
-             else if (Objects.equals(type, "banner"))
-             {
-
-                 Integer width = creatives.getWidth();
-                 String destinationUrl=creatives.getDestinationUrl();
-                 Integer height =creatives.getHeight() ;
-                 String cdnUrl=creatives.getImage();
-
-                 String mmpClickTrackingUrl = campaign.getMmpClickTrackingUrl();
-                 String mmpImpressionTrackingUrl = campaign.getMmpImpressionTrackingUrl();
-
-                 String html =
-                         "<img src=\"{impression_url}\" width=\"1\" height=\"1\" style=\"display:none;\" />\n"
-                                 + "\n"
-                                 + "<a href=\"{click_url}&redirect="+mmpClickTrackingUrl+"\" target=\"_blank\">\n"
-                                 + "  <img src=\""+cdnUrl+"\" width=\""+width+"\" height=\""+height+"\" border=\"0\" />\n"
-                                 + "</a>";
-                 creatives.setHtmltemplate(html);
-                 BannerImage bannerImage=new BannerImage(creatives.getCustomerId(),campaignId,creativeId,creatives.getSubId(),creatives.getType(),creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getWidth(),creatives.getHeight(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getContenttype(),creatives.getImageUrl(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getTargetId(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getFrequencySpec(),creatives.getFrequencyExpire(),creatives.getFrequencyCount(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getRules(),creatives.getPosition(),creatives.getInterstitial(),creatives.getExtSpec(),creatives.getAttr(),creatives.getImage(),creatives.getBannerSize(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getImageUpload(),creatives.getDestinationUrl(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
-                 bannerImageRepository.save(bannerImage);
-             }
-         }
-     }
-
-     auditLogServiceImpl.auditlogsave("link To Campaign(creative)",Long.valueOf(0), Long.valueOf(header.getHeader("userId")),"link to campaign",apiRequestLinkToCampaign);
-
-     return "linkToCampaign success";
+        }
+        return
+                "{"
+                        + "  \"VAST\": {"
+                        + "    \"version\": \"3.0\","
+                        + "    \"Ad\": {"
+                        + "      \"id\": \""+creatives.getCreativesId()+"\","
+                        + "      \"InLine\": {"
+                        + "        \"AdSystem\": \"video\","
+                        + "        \"AdTitle\": \""+creatives.getName()+"\","
+                        + "        \"Impression\": \"{impression_url}&redirect=" + mmpImpressionTrackingUrl + "&creatives_impression_url="+impressionTrackingUrl+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&cmp=0\","
+                        + "        \"Creatives\": ["
+                        + "          {"
+                        + "            \"Creative\": {"
+                        + "              \"Linear\": {"
+                        + "                \"Duration\": \"" + vastVideoDuration + "\","
+                        + "                \"TrackingEvents\": ["
+                        + "                  {\"event\": \"start\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=start\"},"
+                        + "                  {\"event\": \"firstQuartile\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=25\"},"
+                        + "                  {\"event\": \"midpoint\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=50\"},"
+                        + "                  {\"event\": \"thirdQuartile\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=75\"},"
+                        + "                  {\"event\": \"complete\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=100\"},"
+                        + "                  {\"event\": \"mute\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=mute\"},"
+                        + "                  {\"event\": \"unmute\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=unmute\"},"
+                        + "                  {\"event\": \"pause\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=pause\"},"
+                        + "                  {\"event\": \"resume\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=resume\"},"
+                        + "                  {\"event\": \"fullscreen\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=fullscreen\"}"
+                        + "                ],"
+                        + "                \"VideoClicks\": {"
+                        + "                  \"ClickThrough\": \"{click_url}&redirect="+ mmpClickTrackingUrl
+                        + "&creatives_click_url="
+                        + destinationUrl
+                        + "&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&clk=0\""
+                        + "                },"
+                        + "                \"MediaFiles\": ["
+                        + "                  {"
+                        + "                    \"delivery\": \"progressive\","
+                        + "                    \"type\": \"video/mp4\","
+                        + "                    \"width\": " + vastVideoWidth + ","
+                        + "                    \"height\": " + vastVideoHeight + ","
+                        + "                    \"bitrate\": 800,"
+                        + "                    \"url\": \"" + video + "\""
+                        + "                  }"
+                        + "                ]"
+                        + "              }"
+                        + "            }"
+                        + "          }"
+                        + "        ]"
+                        + "      }"
+                        + "    }"
+                        + "  }"
+                        + "}";
     }
 
     @Override
@@ -444,16 +539,20 @@ public class CreativesServiceImpl implements CreativesService {
 
                     }
 
+                    Campaign campaign= campaignRepository.findById(bannerImage.getCampaignId())
+                            .orElseThrow(()->new ResourceNotFoundException(404,ResourceType.CAMPAIGN,"campaign not found"));
 
                     Integer width = updatedCreatives.getWidth();
                     String destinationUrl=updatedCreatives.getDestinationUrl();
                     Integer height =updatedCreatives.getHeight() ;
+                    String mmpClickTrackingUrl = campaign.getMmpClickTrackingUrl();
+                    String mmpImpressionTrackingUrl = campaign.getMmpImpressionTrackingUrl();
                     String cdnUrl=updatedCreatives.getImage();
 
                     String html =
-                            "<img src=\"{impression_url}\" width=\"1\" height=\"1\" style=\"display:none;\" />\n"
+                            "<img src=\"{impression_url}&redirect="+mmpImpressionTrackingUrl+"&creatives_impression_url="+creatives.getImpressionTrackingUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&cmp=0\" width=\"1\" height=\"1\" style=\"display:none;\" />\n"
                                     + "\n"
-                                    + "<a href=\"{click_url}&redirect="+destinationUrl+"\" target=\"_blank\">\n"
+                                    + "<a href=\"{click_url}&redirect="+mmpClickTrackingUrl+"&creatives_click_url="+creatives.getDestinationUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&clk=0\" target=\"_blank\">\n"
                                     + "  <img src=\""+cdnUrl+"\" width=\""+width+"\" height=\""+height+"\" border=\"0\" />\n"
                                     + "</a>";
                     bannerImage.setHtmltemplate(html);
@@ -876,66 +975,7 @@ public class CreativesServiceImpl implements CreativesService {
                     {
                         bannerVideos.setVideo(apiRequestCreatives.getVideo());
                     }
-
-
-                    String video = updatedCreatives.getVideo();
-                    String destinationUrl = updatedCreatives.getDestinationUrl();
-                    String impressionTrackingUrl = updatedCreatives.getImpressionTrackingUrl();
-                    Integer vastVideoWidth = updatedCreatives.getVastVideoWidth();
-                    Integer vastVideoHeight = updatedCreatives.getVastVideoHeight();
-                    Integer vastVideoDuration = updatedCreatives.getVastVideoDuration();
-
-                    String vastXml =
-                            "{"
-                                    + "  \"VAST\": {"
-                                    + "    \"version\": \"3.0\","
-                                    + "    \"Ad\": {"
-                                    + "      \"id\": \"video-ad-1\","
-                                    + "      \"InLine\": {"
-                                    + "        \"AdSystem\": \"RTB Engine\","
-                                    + "        \"AdTitle\": \"Sample Video Ad\","
-                                    + "        \"Impression\": \"{impression_url}&redirect=" + impressionTrackingUrl + "\","
-                                    + "        \"Creatives\": ["
-                                    + "          {"
-                                    + "            \"Creative\": {"
-                                    + "              \"Linear\": {"
-                                    + "                \"Duration\": \"" + vastVideoDuration + "\","
-                                    + "                \"TrackingEvents\": ["
-                                    + "                  {\"event\": \"start\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=start\"},"
-                                    + "                  {\"event\": \"firstQuartile\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=25\"},"
-                                    + "                  {\"event\": \"midpoint\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=50\"},"
-                                    + "                  {\"event\": \"thirdQuartile\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=75\"},"
-                                    + "                  {\"event\": \"complete\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=100\"},"
-                                    + "                  {\"event\": \"complete\", \"url\": \"{click_url}&redirect=" + destinationUrl + "\"},"
-                                    + "                  {\"event\": \"mute\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=mute\"},"
-                                    + "                  {\"event\": \"unmute\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=unmute\"},"
-                                    + "                  {\"event\": \"pause\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=pause\"},"
-                                    + "                  {\"event\": \"resume\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=resume\"},"
-                                    + "                  {\"event\": \"fullscreen\", \"url\": \"https://rtb.adaxxpro.com/track?adid=" + bannerVideos.getCampaignId() + "&crid="+creatives.getCreativesId()+"&event=fullscreen\"}"
-                                    + "                ],"
-                                    + "                \"VideoClicks\": {"
-                                    + "                  \"ClickThrough\": \"https://ttrk.ringocount.com/t/MTgzNV8xNzcw/?p1=\""
-                                    + "                },"
-                                    + "                \"MediaFiles\": ["
-                                    + "                  {"
-                                    + "                    \"delivery\": \"progressive\","
-                                    + "                    \"type\": \"video/mp4\","
-                                    + "                    \"width\": " + vastVideoWidth + ","
-                                    + "                    \"height\": " + vastVideoHeight + ","
-                                    + "                    \"bitrate\": 800,"
-                                    + "                    \"url\": \"" + video + "\""
-                                    + "                  }"
-                                    + "                ]"
-                                    + "              }"
-                                    + "            }"
-                                    + "          }"
-                                    + "        ]"
-                                    + "      }"
-                                    + "    }"
-                                    + "  }"
-                                    + "}";
-                    bannerVideos.setVastXml(vastXml);
-
+                    bannerVideos.setVastXml(genarateVastXML(updatedCreatives,campaignRepository.findById(bannerVideos.getCampaignId()).orElse(null),bannerVideos.getCampaignId()));
                     bannerVideos.setCustomerId(apiRequestCreatives.getCustomerId());
                     bannerVideos.setSubId(apiRequestCreatives.getSubId());
                     bannerVideos.setBrandCategory(apiRequestCreatives.getBrandCategory());
@@ -1282,7 +1322,7 @@ public class CreativesServiceImpl implements CreativesService {
                     creatives.setBrandName(apiRequestCreatives.getBrandName());
                     creatives.setImageUpload(apiRequestCreatives.getImageUpload());
                     creatives.setDestinationUrl(apiRequestCreatives.getDestinationUrl());
-                    creatives.setCreativeAttributes(apiRequestCreatives.getCreativeAttributes());   
+                    creatives.setCreativeAttributes(apiRequestCreatives.getCreativeAttributes());
                     Creatives updatedCreatives =creativesRepository.save(creatives);
                     auditLogServiceImpl.auditlogsave("creative",creativesId, Long.valueOf(header.getHeader("userId")),"Creative Banner update",apiRequestCreatives);
 
@@ -1355,7 +1395,7 @@ public class CreativesServiceImpl implements CreativesService {
 
 
             }
-          auditLogServiceImpl.auditlogsave("creative",request.getAttributeId(),request.getUserId(),request.getStatus(),request);
+            auditLogServiceImpl.auditlogsave("creative",request.getAttributeId(),request.getUserId(),request.getStatus(),request);
             return buildResponse(200,Collections.singletonList(mapToInfo(updatedStatus))," creatives status  updated successfully");
 
         }
@@ -1449,7 +1489,7 @@ public class CreativesServiceImpl implements CreativesService {
                 for (BannerAudio audio : bannerAudio) {
                     Campaign campaign = campaignRepository.findById(audio.getCampaignId())
                             .orElseThrow(() -> new ResourceNotFoundException(404, ResourceType.CAMPAIGN, "campaign not found"));
-                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(), campaign.getGroups().getName(), campaign.getFlightStartdate(), campaign.getFlightEnddate());
+                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(), campaign.getActivateTime(), campaign.getExpireTime());
                     list.add(linkedCampaignDetails);
                 }
                 return new ApiResponseLinkedCampaignDetails(200,new LinkedCampaignDetailsData(list),"LinkedCampaignDetails are fetched success fully");
@@ -1462,7 +1502,7 @@ public class CreativesServiceImpl implements CreativesService {
                 for (BannerVideos videos : bannerVideos) {
                     Campaign campaign = campaignRepository.findById(videos.getCampaignId())
                             .orElseThrow(() -> new ResourceNotFoundException(404, ResourceType.CAMPAIGN, "campaign not found"));
-                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(), campaign.getGroups().getName(), campaign.getFlightStartdate(), campaign.getFlightEnddate());
+                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(), campaign.getActivateTime(), campaign.getExpireTime());
                     list.add(linkedCampaignDetails);
                 }
                 return new ApiResponseLinkedCampaignDetails(200,new LinkedCampaignDetailsData(list),"LinkedCampaignDetails are fetched success fully");
@@ -1477,7 +1517,7 @@ public class CreativesServiceImpl implements CreativesService {
                 for (BannerNative bannerNative : bannerNatives) {
                     Campaign campaign = campaignRepository.findById(bannerNative.getCampaignId())
                             .orElseThrow(() -> new ResourceNotFoundException(404, ResourceType.CAMPAIGN, "campaign not found"));
-                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(), campaign.getGroups().getName(), campaign.getFlightStartdate(), campaign.getFlightEnddate());
+                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(),campaign.getActivateTime(), campaign.getExpireTime());
                     list.add(linkedCampaignDetails);
                 }
                 return new ApiResponseLinkedCampaignDetails(200,new LinkedCampaignDetailsData(list),"LinkedCampaignDetails are fetched success fully");
@@ -1491,7 +1531,7 @@ public class CreativesServiceImpl implements CreativesService {
                 for (BannerImage image : bannerImages) {
                     Campaign campaign = campaignRepository.findById(image.getCampaignId())
                             .orElseThrow(() -> new ResourceNotFoundException(404, ResourceType.CAMPAIGN, "campaign not found"));
-                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(), campaign.getGroups().getName(), campaign.getFlightStartdate(), campaign.getFlightEnddate());
+                    LinkedCampaignDetails linkedCampaignDetails = new LinkedCampaignDetails(campaign.getId(), campaign.getName(),  campaign.getActivateTime(), campaign.getExpireTime());
                     list.add(linkedCampaignDetails);
                 }
                 return new ApiResponseLinkedCampaignDetails(200,new LinkedCampaignDetailsData(list),"LinkedCampaignDetails are fetched success fully");
@@ -1607,3 +1647,4 @@ public class CreativesServiceImpl implements CreativesService {
                 .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.CREATIVES,"Creative Not Found"));
     }
 }
+
