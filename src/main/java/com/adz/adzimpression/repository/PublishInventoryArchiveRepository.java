@@ -21,7 +21,8 @@ public interface PublishInventoryArchiveRepository extends JpaRepository<Publish
 		COUNT(A.domain) AS yesterdayAuction,
         MAX(A.observedcpm) AS observedcpm,
         MAX(A.exchange) AS exchange,
-        MAX(A.adz_type) AS adzType
+        MAX(A.adz_type) AS adzType,
+		MAX(A.publisher_name) AS publisherName
        FROM publish_inventory A
         group by domain,adz_type
         LIMIT :limit OFFSET :offset

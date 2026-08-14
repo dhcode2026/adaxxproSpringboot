@@ -1,18 +1,12 @@
 package com.adz.adzimpression.service.impressionctr;
 
-
-import com.adz.adzimpression.payload.impressionctr.CreativeImpCtrData;
-import com.adz.adzimpression.payload.impressionctr.ImpCtrRequestDashboard;
-import com.adz.adzimpression.payload.impressionctr.ImpressionCtrCountry;
-import com.adz.adzimpression.payload.impressionctr.ImpressionCtrDetail;
-import com.adz.adzimpression.payload.impressionctr.ImpressionCtrResponse;
+import com.adz.adzimpression.payload.impressionctr.*;
 import com.adz.adzimpression.repository.ImpressionCtrRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,57 +18,108 @@ public class ImpressionCtrServiceImpl implements ImpressionCtrService {
     @Override
     public List<ImpressionCtrResponse> impressionctr(ImpCtrRequestDashboard request) {
 
-        List<CreativeImpCtrData> details = impressionCtrRepository.impressionByCreative(
+        List<ImpressionCtrData> exchangeWiseData = impressionCtrRepository.findExchangeWiseImpressionCtr(
                 request.getStartDate(),
                 request.getEndDate()
         );
 
-        // Group by country (which is the city value from database)
-        Map<String, List<CreativeImpCtrData>> groupedByCountry = details.stream()
-                .collect(Collectors.groupingBy(CreativeImpCtrData::getCountry));
+        List<ImpressionCtrExchange> exchangeList = new ArrayList<>();
 
-        List<ImpressionCtrCountry> impressionCtrCountries = groupedByCountry.entrySet().stream()
-                .map(entry -> {
-                    String country = entry.getKey();
-                    List<CreativeImpCtrData> countryDetails = entry.getValue();
+        for (ImpressionCtrData exchangeData : exchangeWiseData) {
+            String exchangeName = exchangeData.getExchange();
+            if (exchangeName == null) continue;
 
-                    // Calculate aggregates for the country
-                    Long totalImpressions = countryDetails.stream()
-                            .mapToLong(d -> d.getTotalImpressions() != null ? d.getTotalImpressions() : 0L)
-                            .sum();
-                    Long totalClicks = countryDetails.stream()
-                            .mapToLong(d -> d.getTotalClicks() != null ? d.getTotalClicks() : 0L)
-                            .sum();
-                    Long totalConversion = countryDetails.stream()
-                            .mapToLong(d -> d.getTotalConversion() != null ? d.getTotalConversion() : 0L)
-                            .sum();
+            List<ImpressionCtrData> countryWiseData = impressionCtrRepository.findCountryWiseImpressionCtr(
+                    request.getStartDate(),
+                    request.getEndDate(),
+                    exchangeName
+            );
 
-                    // Calculate CTR: (totalClicks * 100) / totalImpressions
-                    BigDecimal totalCtr = BigDecimal.ZERO;
-                    if (totalImpressions > 0) {
-                        totalCtr = BigDecimal.valueOf(totalClicks * 100.0 / totalImpressions)
-                                .setScale(2, java.math.RoundingMode.HALF_UP);
-                    }
+            List<ImpressionCtrCountry> countryList = new ArrayList<>();
 
-                    // Build campaign details for this country
-                    List<ImpressionCtrDetail> campaignDetails = countryDetails.stream()
-                            .map(d -> new ImpressionCtrDetail(
-                                    d.getCampaignName(),
-                                    d.getExchange(),
-                                    d.getTotalImpressions(),
-                                    d.getTotalClicks(),
-                                    d.getTotalConversion(),
-                                    d.getTotalCtr()
-                            ))
-                            .toList();
+            for (ImpressionCtrData cData : countryWiseData) {
+                String country = cData.getCountry();
+                if (country == null) continue;
 
-                    return new ImpressionCtrCountry(country, totalImpressions, totalClicks, totalConversion, totalCtr, campaignDetails);
-                })
-                .toList();
+                List<ImpressionCtrData> campaignWiseData = impressionCtrRepository.findCampaignWiseImpressionCtr(
+                        request.getStartDate(),
+                        request.getEndDate(),
+                        exchangeName,
+                        country
+                );
+
+                List<ImpressionCtrCampaign> campaignList = new ArrayList<>();
+
+                for (ImpressionCtrData campData : campaignWiseData) {
+                    Long campaignId = campData.getCampaign_id();
+                    if (campaignId == null) continue;
+
+                    List<ImpressionCtrData> adsWiseData = impressionCtrRepository.findAdsWiseImpressionCtr(
+                            request.getStartDate(),
+                            request.getEndDate(),
+                            exchangeName,
+                            country,
+                            campaignId
+                    );
+
+                    List<ImpressionCtrAd> adsList = adsWiseData.stream().map(adData -> {
+                        long adImpressions = adData.getTotal_win() != null ? adData.getTotal_win() : 0L;
+                        long adClicks = adData.getClicks() != null ? adData.getClicks() : 0L;
+                        if (adImpressions == 0) adClicks = 0L;
+                        double adCtr = adImpressions > 0 ? ((double) adClicks / adImpressions) * 100.0 : 0.0;
+                        
+                        return new ImpressionCtrAd(
+                                adData.getCreative_id(),
+                                adData.getAds_name(),
+                                adImpressions,
+                                adClicks,
+                                adCtr
+                        );
+                    }).collect(Collectors.toList());
+
+                    long campImpressions = adsList.stream().mapToLong(ad -> ad.getTotalWin() != null ? ad.getTotalWin() : 0L).sum();
+                    long campClicks = adsList.stream().mapToLong(ad -> ad.getClicks() != null ? ad.getClicks() : 0L).sum();
+                    double campCtr = campImpressions > 0 ? ((double) campClicks / campImpressions) * 100.0 : 0.0;
+
+                    campaignList.add(new ImpressionCtrCampaign(
+                            campaignId,
+                            campData.getCampaign_name(),
+                            campImpressions,
+                            campClicks,
+                            campCtr,
+                            adsList
+                    ));
+                }
+
+                long countryImpressions = campaignList.stream().mapToLong(camp -> camp.getTotalWin() != null ? camp.getTotalWin() : 0L).sum();
+                long countryClicks = campaignList.stream().mapToLong(camp -> camp.getClicks() != null ? camp.getClicks() : 0L).sum();
+                double countryCtr = countryImpressions > 0 ? ((double) countryClicks / countryImpressions) * 100.0 : 0.0;
+
+                countryList.add(new ImpressionCtrCountry(
+                        country,
+                        countryImpressions,
+                        countryClicks,
+                        countryCtr,
+                        campaignList
+                ));
+            }
+
+            long exchangeImpressions = countryList.stream().mapToLong(countryObj -> countryObj.getTotalWin() != null ? countryObj.getTotalWin() : 0L).sum();
+            long exchangeClicks = countryList.stream().mapToLong(countryObj -> countryObj.getClicks() != null ? countryObj.getClicks() : 0L).sum();
+            double exchangeCtr = exchangeImpressions > 0 ? ((double) exchangeClicks / exchangeImpressions) * 100.0 : 0.0;
+
+            exchangeList.add(new ImpressionCtrExchange(
+                    exchangeName,
+                    exchangeImpressions,
+                    exchangeClicks,
+                    exchangeCtr,
+                    countryList
+            ));
+        }
 
         ImpressionCtrResponse response = new ImpressionCtrResponse();
-        response.setImpressionCtrCountries(impressionCtrCountries);
+        response.setExchangeData(exchangeList);
 
         return List.of(response);
     }
-}
+}

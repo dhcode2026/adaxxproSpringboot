@@ -3,6 +3,9 @@ package com.adz.adzimpression.util;
 import com.adz.adzimpression.payload.onetimereport.CampaignReportDto;
 import com.adz.adzimpression.payload.onetimereport.CreativeReportDto;
 import com.adz.adzimpression.payload.onetimereport.AdsSizeReportDto;
+import com.adz.adzimpression.payload.onetimereport.CountryReportDto;
+import com.adz.adzimpression.payload.onetimereport.CityReportDto;
+import com.adz.adzimpression.payload.onetimereport.DeviceTypeReportDto;
 import com.adz.adzimpression.model.OneTimeReport;
 import com.opencsv.CSVWriter;
 
@@ -153,5 +156,75 @@ public class CsvConverter {
 
         return createCsv(header, rows, entity, reportsFolder);
     }
-}
 
+    public static String saveCountryReportCsv(List<CountryReportDto> results, OneTimeReport entity, String reportsFolder) throws IOException {
+        String[] header = {
+                "Date", "Campaign ID", "Campaign Name", "Country", "Request", "Response", "Total Win", "Clicks"
+        };
+
+        List<String[]> rows = new java.util.ArrayList<>();
+        for (CountryReportDto result : results) {
+            String[] row = {
+                    result.getDate() != null ? result.getDate().toString() : "",
+                    result.getCampaignId() != null ? result.getCampaignId().toString() : "",
+                    result.getCampaignName() != null ? result.getCampaignName() : "",
+                    result.getCountry() != null ? result.getCountry() : "",
+                    result.getRequest() != null ? result.getRequest().toString() : "",
+                    result.getResponse() != null ? result.getResponse().toString() : "",
+                    result.getTotalWin() != null ? result.getTotalWin().toString() : "",
+                    result.getClicks() != null ? result.getClicks().toString() : ""
+            };
+            rows.add(row);
+        }
+
+        return createCsv(header, rows, entity, reportsFolder);
+    }
+
+    public static String saveCityReportCsv(List<CityReportDto> results, OneTimeReport entity, String reportsFolder) throws IOException {
+        String[] header = {
+                "Date", "Campaign ID", "Campaign Name", "Country", "City", "Request", "Response", "Total Win", "Clicks"
+        };
+
+        List<String[]> rows = new java.util.ArrayList<>();
+        for (CityReportDto result : results) {
+            String[] row = {
+                    result.getDate() != null ? result.getDate().toString() : "",
+                    result.getCampaignId() != null ? result.getCampaignId().toString() : "",
+                    result.getCampaignName() != null ? result.getCampaignName() : "",
+                    result.getCountry() != null ? result.getCountry() : "",
+                    result.getCity() != null ? result.getCity() : "",
+                    result.getRequest() != null ? result.getRequest().toString() : "",
+                    result.getResponse() != null ? result.getResponse().toString() : "",
+                    result.getTotalWin() != null ? result.getTotalWin().toString() : "",
+                    result.getClicks() != null ? result.getClicks().toString() : ""
+            };
+            rows.add(row);
+        }
+
+        return createCsv(header, rows, entity, reportsFolder);
+    }
+
+    public static String saveDeviceTypeReportCsv(List<DeviceTypeReportDto> results, OneTimeReport entity, String reportsFolder) throws IOException {
+        String[] header = {
+                "Date", "Campaign ID", "Campaign Name", "Device Type ID", "Device Type Name", "Impressions", "Requests", "Responses", "Wins"
+        };
+
+        List<String[]> rows = new java.util.ArrayList<>();
+        for (DeviceTypeReportDto result : results) {
+            String[] row = {
+                    result.getDate() != null ? result.getDate().toString() : "",
+                    result.getCampaignId() != null ? result.getCampaignId().toString() : "",
+                    result.getCampaignName() != null ? result.getCampaignName() : "",
+                    result.getKibanaDeviceTypeId() != null ? result.getKibanaDeviceTypeId().toString() : "",
+                    result.getDeviceTypeName() != null ? result.getDeviceTypeName() : "",
+                    result.getImpressions() != null ? result.getImpressions().toString() : "",
+                    result.getRequests() != null ? result.getRequests().toString() : "",
+                    result.getResponses() != null ? result.getResponses().toString() : "",
+                    result.getWins() != null ? result.getWins().toString() : ""
+            };
+            rows.add(row);
+        }
+
+        return createCsv(header, rows, entity, reportsFolder);
+    }
+}

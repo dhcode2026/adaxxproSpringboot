@@ -15,9 +15,13 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
@@ -31,11 +35,13 @@ public class DomainListServiceImpl implements DomainListService {
     private final AuditLogServiceImpl auditLogService;
 
     @Override
-    public ApiResponseDomainList getAllDomainList() {
+    public Page<InformationDomainList>  getAllDomainList(int page, int size) {
 
-        List<InformationDomainList> informationDomainLists=domainListRepository.findAll()
-                .stream().map(this::mapToInfo).toList();
-        return buildResponse(200,informationDomainLists,"Domain list fetched successfully");
+        Pageable pageable = PageRequest.of(page, size);
+
+        return domainListRepository.findAll(pageable)
+                .map(this::mapToInfo);
+
     }
 
     @Override

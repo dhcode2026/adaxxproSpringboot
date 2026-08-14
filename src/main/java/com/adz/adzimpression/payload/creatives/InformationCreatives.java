@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.io.Serializable;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -106,4 +107,10 @@ public class InformationCreatives implements Serializable {
     private Object userId;
     private Object creativeAttributes;
     private  String creativePath;
+
+
+    private Object   eventTrackingUrl;
+    private Object  companionImpressionTrackingURL;
+    private Object  companionDestinationUrl;
+    private Object companionImage;
 }

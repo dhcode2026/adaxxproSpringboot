@@ -29,4 +29,6 @@ public class CampaignReportDto implements Serializable {
     private Object activateTime;
     private Object expireTime;
     private Object createdUserId;
+    private Object budgetType;
+ 	private Integer billingStatus;
 }

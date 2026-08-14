@@ -9,6 +9,9 @@ import com.adz.adzimpression.repository.AuditingLogRepository;
 import com.adz.adzimpression.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.modelmapper.ModelMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,33 +61,33 @@ public class AuditLogServiceImpl implements AuditLogService {
 
             auditingLog.setEvent(eventJson);
 
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             e.printStackTrace();
         }
 
         auditingLogRepository.save(auditingLog);
     }
 
-    public ApiResponseAuditingLog getalllogs(AuditinglogDatewiseRequest request) {
+    public Page<InformationAuditing> getalllogs(AuditinglogDatewiseRequest request, int page, int size) {
 
+        Pageable pageable = PageRequest.of(page, size);
 
          if(request.getNeedfilteredData()){
 
 
-             List<InformationAuditing> logs = auditingLogRepository
-                     .findByCreatedAtBetween(request.getStartDate(), request.getEndDate())
-                     .stream()
-                     .map(this::mapToInfo)
-                     .toList();
-             return  buildResponse(200,logs,"Logs fetched successfully");
+             return auditingLogRepository
+                     .findByCreatedAtBetween(request.getStartDate(), request.getEndDate(),pageable)
+                     .map(this::mapToInfo);
+
+
          }
 
 
-         List<InformationAuditing> auditinglogs = auditingLogRepository.findAll().stream()
-                 .map(this::mapToInfo).toList();
+                return  auditingLogRepository.findAll(pageable).map(this::mapToInfo);
 
 
-        return buildResponse(200,auditinglogs,"Logs fetched successfully");
+
 
 
     }

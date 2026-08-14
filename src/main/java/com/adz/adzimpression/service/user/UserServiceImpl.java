@@ -14,6 +14,9 @@ import com.adz.adzimpression.service.AuditLogService.AuditLogServiceImpl;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -36,11 +39,13 @@ public class UserServiceImpl implements UserService{
     private UserProfileRepository userProfileRepository;
 
     @Override
-    public ApiResponseUser getAllUser() {
+    public Page<InformationUser> getAllUser(int page , int size) {
 
-        List<InformationUser> informationUsers=userRepository.findAll()
-                .stream().map(this::mapToInfo).toList();
-        return buildResponse(200,informationUsers,"users fetched successfully");
+        Pageable pageable = PageRequest.of(page, size);
+
+        return userRepository.findAll(pageable).map(this::mapToInfo);
+
+//        return buildResponse(200,informationUsers,"users fetched successfully");
     }
 
     @Override

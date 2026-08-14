@@ -148,13 +148,13 @@ public class ApiRequestCampaign {
     private  String blockedAdvertiser;
     private Double bidshadingMultiplier;
     private Double bidMultiplier;
-
     private String mmpImpressionTrackingUrl;
     private String mmpClickTrackingUrl;
-
     private String fileName;
     private String radiusUnit;
     private String hyperlocalType;
+    private String destinationUrl;
+    private String impressionTrackingUrl;
 
 
 }

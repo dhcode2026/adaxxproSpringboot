@@ -1,19 +1,20 @@
 package com.adz.adzimpression.payload.impressionctr;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 
-@Data
+@Getter
+@Setter
+
 @AllArgsConstructor
+@NoArgsConstructor
 public class ImpressionCtrCountry {
     private String country;
-    private Long totalImpressions;
-    private Long totalClicks;
-    private Long totalConversion;
-    private BigDecimal totalCtr;
-    private List<ImpressionCtrDetail> countryData;
+    private Long totalWin;
+    private Long clicks;
+    private Double totalCtr;
+    private List<ImpressionCtrCampaign> campaignData;
 }
+
 

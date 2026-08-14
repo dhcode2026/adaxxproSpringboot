@@ -173,7 +173,7 @@ public class InformationCampaign implements Serializable {
     private String hyperlocalType;
     private boolean availableFund=false;
     private Integer billingStatus;
-
-
+    private String destinationUrl;
+    private String impressionTrackingUrl;
 
 }

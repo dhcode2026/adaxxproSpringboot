@@ -4,8 +4,12 @@ import com.adz.adzimpression.exception.ResourceNotFoundException;
 import com.adz.adzimpression.model.*;
 import com.adz.adzimpression.payload.Campaign.*;
 import com.adz.adzimpression.payload.Campaign.log.ApiRequestPostBackConversion;
+import com.adz.adzimpression.payload.Campaign.log.ApiResponseClickLog;
+import com.adz.adzimpression.payload.Campaign.log.ApiResponseConversionLog;
+import com.adz.adzimpression.payload.Campaign.log.ApiResponsePostBackConversionLog;
 import com.adz.adzimpression.payload.UpdateStatusRequest;
 import com.adz.adzimpression.payload.linktocampaign.ApiRequestLinkToCampaign;
+import com.adz.adzimpression.payload.postbackLog.PageData;
 import com.adz.adzimpression.repository.*;
 import com.adz.adzimpression.security.service.SecurityRoleHelper;
 import com.adz.adzimpression.service.AuditLogService.AuditLogServiceImpl;
@@ -14,14 +18,18 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 import org.apache.catalina.User;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @AllArgsConstructor
@@ -83,7 +91,7 @@ public class CampaignServiceImpl implements CampaignService {
         }
         else if(roleHelper.isAccountManager()){
 
-          List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(request.getHeader("userId")));
+            List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(request.getHeader("userId")));
 
             List<CampaignReportDto> informationCampaigns=campaignRepository.findAllCampaignAccountManager(Long.valueOf(request.getHeader("userId")), advertiser_id);
             HashMap<Object,Object> map=new HashMap<>();
@@ -117,12 +125,14 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     @Override
-    public Object getAllCampaignWithDate(CampaignApiRequest  campaignApiRequest,HttpServletRequest request) {
+    public Object getAllCampaignWithDate(CampaignApiRequest  campaignApiRequest,HttpServletRequest request,int page ,int size) {
+        Pageable pageable = PageRequest.of(page, size);
 
 
         if(roleHelper.isSuperAdmin())
         {
             List<CampaignReportDto> informationCampaigns;
+            Page<CampaignReportDto> infocampaigns;
 
             if (campaignApiRequest.getCampaignId() != null
                     && !campaignApiRequest.getCampaignId().isEmpty()) {
@@ -134,9 +144,16 @@ public class CampaignServiceImpl implements CampaignService {
 
             } else {
 
-                informationCampaigns = campaignRepository.findAllCampaignWithDateSuperAdmin(
+                infocampaigns = campaignRepository.findAllCampaignWithDateSuperAdmin(
                         campaignApiRequest.getStartDate(),
-                        campaignApiRequest.getEndDate());
+                        campaignApiRequest.getEndDate(),
+                        pageable
+                );
+                HashMap<Object,Object> map=new HashMap<>();
+                map.put("Status",200);
+                map.put("data",infocampaigns);
+                map.put("message","campaign data fetched successfully");
+                return map;
             }
             HashMap<Object,Object> map=new HashMap<>();
             map.put("Status",200);
@@ -147,6 +164,7 @@ public class CampaignServiceImpl implements CampaignService {
         else if (roleHelper.isAgency())
         {
             List<CampaignReportDto> informationCampaigns;
+            Page<CampaignReportDto> infocampaigns;
 
             if (campaignApiRequest.getCampaignId() != null
                     && !campaignApiRequest.getCampaignId().isEmpty()) {
@@ -156,15 +174,23 @@ public class CampaignServiceImpl implements CampaignService {
                         campaignApiRequest.getStartDate(),
                         campaignApiRequest.getEndDate(),
                         Long.valueOf(request.getHeader("userId"))
+
                 );
 
             } else {
 
-                informationCampaigns = campaignRepository.findAllCampaignWithDateAgency(
+                infocampaigns = campaignRepository.findAllCampaignWithDateAgency(
                         campaignApiRequest.getStartDate(),
                         campaignApiRequest.getEndDate(),
-                        Long.valueOf(request.getHeader("userId"))
+                        Long.valueOf(request.getHeader("userId")),
+                        pageable
                 );
+
+                HashMap<Object,Object> map=new HashMap<>();
+                map.put("Status",200);
+                map.put("data",infocampaigns);
+                map.put("message","campaign data fetched successfully");
+                return map;
             }
             HashMap<Object,Object> map=new HashMap<>();
             map.put("Status",200);
@@ -175,6 +201,7 @@ public class CampaignServiceImpl implements CampaignService {
         else if (roleHelper.isAdvertiser())
         {
             List<CampaignReportDto> informationCampaigns;
+            Page<CampaignReportDto> infocampaigns;
 
             if (campaignApiRequest.getCampaignId() != null
                     && !campaignApiRequest.getCampaignId().isEmpty()) {
@@ -184,16 +211,24 @@ public class CampaignServiceImpl implements CampaignService {
                         campaignApiRequest.getStartDate(),
                         campaignApiRequest.getEndDate(),
                         Long.valueOf(request.getHeader("userId"))
+
                 );
 
             } else {
 
-                informationCampaigns = campaignRepository.findAllCampaignWithDateAdvertiser(
+                infocampaigns = campaignRepository.findAllCampaignWithDateAdvertiser(
                         campaignApiRequest.getStartDate(),
                         campaignApiRequest.getEndDate(),
-                        Long.valueOf(request.getHeader("userId"))
+                        Long.valueOf(request.getHeader("userId")),
+                        pageable
                 );
+                HashMap<Object,Object> map=new HashMap<>();
+                map.put("Status",200);
+                map.put("data",infocampaigns);
+                map.put("message","campaign data fetched successfully");
+                return map;
             }
+
             HashMap<Object,Object> map=new HashMap<>();
             map.put("Status",200);
             map.put("data",informationCampaigns);
@@ -202,6 +237,7 @@ public class CampaignServiceImpl implements CampaignService {
         } else if (roleHelper.isAccountManager()) {
 
             List<CampaignReportDto> informationCampaigns;
+            Page<CampaignReportDto> infocampaigns;
             List<Long> advertiser_id =   adminRepository.findAdvertiserIdsByAccountManagerId(Long.valueOf(request.getHeader("userId")));
 
 
@@ -216,12 +252,18 @@ public class CampaignServiceImpl implements CampaignService {
 
             } else {
 
-                informationCampaigns = campaignRepository.findAllCampaignAccountManagerWithDate(
+                infocampaigns = campaignRepository.findAllCampaignAccountManagerWithDate(
                         Long.valueOf(request.getHeader("userId")),
                         advertiser_id,
                         campaignApiRequest.getStartDate(),
-                        campaignApiRequest.getEndDate()
+                        campaignApiRequest.getEndDate(),
+                        pageable
                 );
+                HashMap<Object,Object> map=new HashMap<>();
+                map.put("Status",200);
+                map.put("data",infocampaigns);
+                map.put("message","campaign data fetched successfully");
+                return map;
             }
             HashMap<Object,Object> map=new HashMap<>();
             map.put("Status",200);
@@ -235,6 +277,8 @@ public class CampaignServiceImpl implements CampaignService {
             if(request.getHeader("advertiserId") != null)
             {
                 List<CampaignReportDto> informationCampaigns;
+                Page<CampaignReportDto> infocampaigns;
+
 
                 if (campaignApiRequest.getCampaignId() != null
                         && !campaignApiRequest.getCampaignId().isEmpty()) {
@@ -249,12 +293,18 @@ public class CampaignServiceImpl implements CampaignService {
 
                 } else {
 
-                    informationCampaigns = campaignRepository.findAllCampaignWithDateUserWithAdvertiser(
+                    infocampaigns = campaignRepository.findAllCampaignWithDateUserWithAdvertiser(
                             campaignApiRequest.getStartDate(),
                             campaignApiRequest.getEndDate(),
                             Long.valueOf(request.getHeader("userId")),
-                            Long.valueOf(request.getHeader("advertiserId"))
+                            Long.valueOf(request.getHeader("advertiserId")),
+                            pageable
                     );
+                    HashMap<Object,Object> map=new HashMap<>();
+                    map.put("Status",200);
+                    map.put("data",infocampaigns);
+                    map.put("message","campaign data fetched successfully");
+                    return map;
                 }
                 HashMap<Object,Object> map=new HashMap<>();
                 map.put("Status",200);
@@ -265,6 +315,7 @@ public class CampaignServiceImpl implements CampaignService {
             else
             {
                 List<CampaignReportDto> informationCampaigns;
+                Page<CampaignReportDto> infocampaigns;
 
                 if (campaignApiRequest.getCampaignId() != null
                         && !campaignApiRequest.getCampaignId().isEmpty()) {
@@ -279,12 +330,18 @@ public class CampaignServiceImpl implements CampaignService {
 
                 } else {
 
-                    informationCampaigns = campaignRepository.findAllCampaignWithDateUserWithAgency(
+                    infocampaigns = campaignRepository.findAllCampaignWithDateUserWithAgency(
                             campaignApiRequest.getStartDate(),
                             campaignApiRequest.getEndDate(),
                             Long.valueOf(request.getHeader("userId")),
-                            Long.valueOf(request.getHeader("agencyId"))
+                            Long.valueOf(request.getHeader("agencyId")),
+                            pageable
                     );
+                    HashMap<Object,Object> map=new HashMap<>();
+                    map.put("Status",200);
+                    map.put("data",infocampaigns);
+                    map.put("message","campaign data fetched successfully");
+                    return map;
                 }
                 HashMap<Object,Object> map=new HashMap<>();
                 map.put("Status",200);
@@ -435,6 +492,8 @@ public class CampaignServiceImpl implements CampaignService {
         campaign.setBidMultiplier(apiRequestCampaign.getBidMultiplier());
         campaign.setMmpImpressionTrackingUrl(apiRequestCampaign.getMmpImpressionTrackingUrl());
         campaign.setMmpClickTrackingUrl(apiRequestCampaign.getMmpClickTrackingUrl());
+        campaign.setDestinationUrl(apiRequestCampaign.getDestinationUrl());
+        campaign.setImpressionTrackingUrl(apiRequestCampaign.getImpressionTrackingUrl());
 
 
         CampaignVideos campaignVideos = apiRequestCampaign.getCampaignVideos();
@@ -697,20 +756,20 @@ public class CampaignServiceImpl implements CampaignService {
         Campaign campaign=findByIdOrThrow(request.getAttributeId());
 
 
-       String roleName=roleRepository.getRoleName(campaign.getCreatedUserId());
+        String roleName=roleRepository.getRoleName(campaign.getCreatedUserId());
 
-       if(roleName.equalsIgnoreCase("Advertiser"))
-       {
+        if(roleName.equalsIgnoreCase("Advertiser"))
+        {
 
 
-           Billing billing=billingRepository.findByUserId(campaign.getCreatedUserId()).orElse(null);
+            Billing billing=billingRepository.findByUserId(campaign.getCreatedUserId()).orElse(null);
 
-           if(billing==null)
-           {
-               return buildResponse(404,List.of(),"Billing not found for the selected advertiser");
-           }
+            if(billing==null)
+            {
+                return buildResponse(404,List.of(),"Billing not found for the selected advertiser");
+            }
 
-        double availableFund= billing.getAvailableFund()-campaign.getTotalBudget();
+            double availableFund= billing.getAvailableFund()-campaign.getTotalBudget();
 
 
 
@@ -950,7 +1009,8 @@ public class CampaignServiceImpl implements CampaignService {
         campaign.setBidMultiplier(apiRequestCampaign.getBidMultiplier());
         campaign.setMmpImpressionTrackingUrl(apiRequestCampaign.getMmpImpressionTrackingUrl());
         campaign.setMmpClickTrackingUrl(apiRequestCampaign.getMmpClickTrackingUrl());
-
+        campaign.setDestinationUrl(apiRequestCampaign.getDestinationUrl());
+        campaign.setImpressionTrackingUrl(apiRequestCampaign.getImpressionTrackingUrl());
         Campaign savedCampaign=campaignRepository.save(campaign);
 
 
@@ -1190,7 +1250,7 @@ public class CampaignServiceImpl implements CampaignService {
         auditLogServiceImpl.auditlogsave("campaign",savedCampaignByPacing.getId(),userid,"campaign creation",apiRequestCampaign);
 
 
-       InformationCampaign response= mapper.map(savedCampaignByPacing,InformationCampaign.class);
+        InformationCampaign response= mapper.map(savedCampaignByPacing,InformationCampaign.class);
 
         if (roleHelper.isAdvertiser())
         {
@@ -1273,22 +1333,106 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     @Override
-    public Object getPostBackConversion(ApiRequestPostBackConversion request, HttpServletRequest httpServletRequest) {
-
-
+    public Page<Object> getPostBackConversion(ApiRequestPostBackConversion request, HttpServletRequest httpServletRequest, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
         if(roleHelper.isSuperAdmin())
         {
             if(request.isClickLog())
             {
-                return campaignRepository.findAllClickLog(request.getStartDate(),request.getEndDate());
-            }
+
+
+                Page<Object[]> clickLogdata =  campaignRepository.findAllClickLog(request.getStartDate(),request.getEndDate(),pageable);
+                List<ApiResponseClickLog> response = clickLogdata.getContent().stream()
+                        .map(row -> new ApiResponseClickLog(
+                                (Timestamp) row[0],      // timestamp
+                                (String) row[1],      // appName
+                                ((Integer) row[2]),
+                                (String) row[3],
+                                (String) row[4],
+                                (String) row[5],
+                                (String) row[6],
+                                (String) row[7],
+                                (String) row[8],
+                                row[9] == null ? null : ((String) row[9]),
+                                (String) row[10],
+                                (String) row[11],
+                                (String) row[12],
+                                (String) row[13],
+                                row[14] == null ? null : ((Integer) row[14]),
+                                (String) row[15],
+                                (String) row[16],
+                                (String) row[17],
+                                (String) row[18]
+                        ))
+                        .toList();
+
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        clickLogdata.getTotalElements()
+                );                }
             else if (request.isConversionLog())
             {
-                return campaignRepository.findAllConversionLog(request.getStartDate(),request.getEndDate());
-            }
+                Page<Object[]> conversionLogData =
+                        campaignRepository.findAllConversionLog(
+                                request.getStartDate(),
+                                request.getEndDate(),
+                                pageable
+                        );
+
+                List<ApiResponseConversionLog> response = conversionLogData.getContent()
+                        .stream()
+                        .map(row -> new ApiResponseConversionLog(
+
+                                (Timestamp) row[0],                     // clickTime
+                                (String) row[1],                        // eventType
+                                ((Number) row[2]).intValue(),           // campaignId
+                                (String) row[3],                        // eventRevenu
+                                (String) row[4],                        // campaignName
+                                (String) row[5],                        // appName
+                                (String) row[6],                        // clickId
+                                (String) row[7],                        // ip
+                                (String) row[8],                        // externalCampaignId
+                                (String) row[9],                        // impId
+                                ((Number) row[10]).intValue(),          // creativeId
+                                (String) row[11],                       // creativeName
+                                (String) row[12],                       // creativeType
+                                (String) row[13],                       // appId
+                                (String) row[14]                        // osVersion
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        conversionLogData.getTotalElements()
+                );                }
             else if (request.isPostBackLog())
             {
-                return campaignRepository.findAllPostBackConversionLog(request.getStartDate(),request.getEndDate());
+                Page<Object[]> PostBackConversionLogdata =
+                        campaignRepository.findAllPostBackConversionLog(
+                                request.getStartDate(),
+                                request.getEndDate(),
+                                pageable
+                        );
+
+                List<ApiResponsePostBackConversionLog> response = PostBackConversionLogdata.getContent()
+                        .stream()
+                        .map(row -> new ApiResponsePostBackConversionLog(
+                                (Timestamp) row[0],
+                                (String) row[1],
+                                ((Number) row[2]).intValue(),
+                                (String) row[3],
+                                (String) row[4]
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        PostBackConversionLogdata.getTotalElements()
+                );
             }
         }
         else if(roleHelper.isAgency())
@@ -1299,15 +1443,92 @@ public class CampaignServiceImpl implements CampaignService {
             System.out.println("agency id --------------------------------->"+campaignId);
             if(request.isClickLog())
             {
-                return campaignRepository.findAllClickLogforAgency(request.getStartDate(),request.getEndDate(),campaignId);
+                Page<Object[]> clickLogdata =campaignRepository.findAllClickLogforAgency(request.getStartDate(),request.getEndDate(),campaignId,pageable);
+                List<ApiResponseClickLog> response = clickLogdata.getContent().stream()
+                        .map(row -> new ApiResponseClickLog(
+                                (Timestamp) row[0],      // timestamp
+                                (String) row[1],      // appName
+                                ((Integer) row[2]),
+                                (String) row[3],
+                                (String) row[4],
+                                (String) row[5],
+                                (String) row[6],
+                                (String) row[7],
+                                (String) row[8],
+                                row[9] == null ? null : ((String) row[9]),
+                                (String) row[10],
+                                (String) row[11],
+                                (String) row[12],
+                                (String) row[13],
+                                row[14] == null ? null : ((Integer) row[14]),
+                                (String) row[15],
+                                (String) row[16],
+                                (String) row[17],
+                                (String) row[18]
+                        ))
+                        .toList();
+
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        clickLogdata.getTotalElements()
+                );
             }
             else if (request.isConversionLog())
             {
-                return campaignRepository.findAllConversionLogforAgency(request.getStartDate(),request.getEndDate(),campaignId);
+                Page<Object[]> conversionLogData = campaignRepository.findAllConversionLogforAgency(request.getStartDate(),request.getEndDate(),campaignId,pageable);
+
+                List<ApiResponseConversionLog> response = conversionLogData.getContent()
+                        .stream()
+                        .map(row -> new ApiResponseConversionLog(
+
+                                (Timestamp) row[0],                     // clickTime
+                                (String) row[1],                        // eventType
+                                ((Number) row[2]).intValue(),           // campaignId
+                                (String) row[3],                        // eventRevenu
+                                (String) row[4],                        // campaignName
+                                (String) row[5],                        // appName
+                                (String) row[6],                        // clickId
+                                (String) row[7],                        // ip
+                                (String) row[8],                        // externalCampaignId
+                                (String) row[9],                        // impId
+                                ((Number) row[10]).intValue(),          // creativeId
+                                (String) row[11],                       // creativeName
+                                (String) row[12],                       // creativeType
+                                (String) row[13],                       // appId
+                                (String) row[14]                        // osVersion
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        conversionLogData.getTotalElements()
+                );
             }
             else if (request.isPostBackLog())
             {
-                return campaignRepository.findAllPostBackConversionLogforAgency(request.getStartDate(),request.getEndDate(),campaignId);
+
+                Page<Object[]> PostBackConversionLogdata =campaignRepository.findAllPostBackConversionLogforAgency(request.getStartDate(),request.getEndDate(),campaignId,pageable);
+
+
+                List<ApiResponsePostBackConversionLog> response = PostBackConversionLogdata.getContent()
+                        .stream()
+                        .map(row -> new ApiResponsePostBackConversionLog(
+                                (Timestamp) row[0],
+                                (String) row[1],
+                                ((Number) row[2]).intValue(),
+                                (String) row[3],
+                                (String) row[4]
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        PostBackConversionLogdata.getTotalElements()
+                );
             }
         }
 
@@ -1318,15 +1539,94 @@ public class CampaignServiceImpl implements CampaignService {
 
             if(request.isClickLog())
             {
-                return campaignRepository.findAllClickLogforUser(request.getStartDate(),request.getEndDate(),campaignId);
+                Page<Object[]> clickLogdata =campaignRepository.findAllClickLogforUser(request.getStartDate(),request.getEndDate(),campaignId,pageable);
+                List<ApiResponseClickLog> response = clickLogdata.getContent().stream()
+                        .map(row -> new ApiResponseClickLog(
+                                (Timestamp) row[0],      // timestamp
+                                (String) row[1],      // appName
+                                ((Integer) row[2]),
+                                (String) row[3],
+                                (String) row[4],
+                                (String) row[5],
+                                (String) row[6],
+                                (String) row[7],
+                                (String) row[8],
+                                row[9] == null ? null : ((String) row[9]),
+                                (String) row[10],
+                                (String) row[11],
+                                (String) row[12],
+                                (String) row[13],
+                                row[14] == null ? null : ((Integer) row[14]),
+                                (String) row[15],
+                                (String) row[16],
+                                (String) row[17],
+                                (String) row[18]
+                        ))
+                        .toList();
+
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        clickLogdata.getTotalElements()
+                );
+                //  return campaignRepository.findAllClickLogforUser(request.getStartDate(),request.getEndDate(),campaignId);
             }
             else if (request.isConversionLog())
             {
-                return campaignRepository.findAllConversionLogforUser(request.getStartDate(),request.getEndDate(),campaignId);
+                Page<Object[]> conversionLogData = campaignRepository.findAllConversionLogforUser(request.getStartDate(),request.getEndDate(),campaignId,pageable);
+
+                List<ApiResponseConversionLog> response = conversionLogData.getContent()
+                        .stream()
+                        .map(row -> new ApiResponseConversionLog(
+
+                                (Timestamp) row[0],                     // clickTime
+                                (String) row[1],                        // eventType
+                                ((Number) row[2]).intValue(),           // campaignId
+                                (String) row[3],                        // eventRevenu
+                                (String) row[4],                        // campaignName
+                                (String) row[5],                        // appName
+                                (String) row[6],                        // clickId
+                                (String) row[7],                        // ip
+                                (String) row[8],                        // externalCampaignId
+                                (String) row[9],                        // impId
+                                ((Number) row[10]).intValue(),          // creativeId
+                                (String) row[11],                       // creativeName
+                                (String) row[12],                       // creativeType
+                                (String) row[13],                       // appId
+                                (String) row[14]                        // osVersion
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        conversionLogData.getTotalElements()
+                );
+
             }
             else if (request.isPostBackLog())
             {
-                return campaignRepository.findAllPostBackConversionLogforUser(request.getStartDate(),request.getEndDate(),campaignId);
+                Page<Object[]> PostBackConversionLogdata =campaignRepository.findAllPostBackConversionLogforUser(request.getStartDate(),request.getEndDate(),campaignId,pageable);
+
+
+                List<ApiResponsePostBackConversionLog> response = PostBackConversionLogdata.getContent()
+                        .stream()
+                        .map(row -> new ApiResponsePostBackConversionLog(
+                                (Timestamp) row[0],
+                                (String) row[1],
+                                ((Number) row[2]).intValue(),
+                                (String) row[3],
+                                (String) row[4]
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        PostBackConversionLogdata.getTotalElements()
+                );
+
             }
         }
       
@@ -1385,26 +1685,90 @@ public class CampaignServiceImpl implements CampaignService {
 
             if(request.isClickLog())
             {
-                return campaignRepository.findAllClickLogforUser(
-                        request.getStartDate(),
-                        request.getEndDate(),
-                        campaignIds
+                Page<Object[]> clickLogdata =campaignRepository.findAllClickLogforUser(request.getStartDate(),request.getEndDate(),campaignIds,pageable);
+                List<ApiResponseClickLog> response = clickLogdata.getContent().stream()
+                        .map(row -> new ApiResponseClickLog(
+                                (Timestamp) row[0],      // timestamp
+                                (String) row[1],      // appName
+                                ((Integer) row[2]),
+                                (String) row[3],
+                                (String) row[4],
+                                (String) row[5],
+                                (String) row[6],
+                                (String) row[7],
+                                (String) row[8],
+                                row[9] == null ? null : ((String) row[9]),
+                                (String) row[10],
+                                (String) row[11],
+                                (String) row[12],
+                                (String) row[13],
+                                row[14] == null ? null : ((Integer) row[14]),
+                                (String) row[15],
+                                (String) row[16],
+                                (String) row[17],
+                                (String) row[18]
+                        ))
+                        .toList();
+
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        clickLogdata.getTotalElements()
                 );
             }
             else if (request.isConversionLog())
             {
-                return campaignRepository.findAllConversionLogforUser(
-                        request.getStartDate(),
-                        request.getEndDate(),
-                        campaignIds
+                Page<Object[]> conversionLogData = campaignRepository.findAllConversionLogforUser(request.getStartDate(),request.getEndDate(),campaignIds,pageable);
+
+                List<ApiResponseConversionLog> response = conversionLogData.getContent()
+                        .stream()
+                        .map(row -> new ApiResponseConversionLog(
+
+                                (Timestamp) row[0],                     // clickTime
+                                (String) row[1],                        // eventType
+                                ((Number) row[2]).intValue(),           // campaignId
+                                (String) row[3],                        // eventRevenu
+                                (String) row[4],                        // campaignName
+                                (String) row[5],                        // appName
+                                (String) row[6],                        // clickId
+                                (String) row[7],                        // ip
+                                (String) row[8],                        // externalCampaignId
+                                (String) row[9],                        // impId
+                                ((Number) row[10]).intValue(),          // creativeId
+                                (String) row[11],                       // creativeName
+                                (String) row[12],                       // creativeType
+                                (String) row[13],                       // appId
+                                (String) row[14]                        // osVersion
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        conversionLogData.getTotalElements()
                 );
             }
             else if (request.isPostBackLog())
             {
-                return campaignRepository.findAllPostBackConversionLogforUser(
-                        request.getStartDate(),
-                        request.getEndDate(),
-                        campaignIds
+                Page<Object[]> PostBackConversionLogdata =campaignRepository.findAllPostBackConversionLogforUser(request.getStartDate(),request.getEndDate(),campaignIds,pageable);
+
+
+                List<ApiResponsePostBackConversionLog> response = PostBackConversionLogdata.getContent()
+                        .stream()
+                        .map(row -> new ApiResponsePostBackConversionLog(
+                                (Timestamp) row[0],
+                                (String) row[1],
+                                ((Number) row[2]).intValue(),
+                                (String) row[3],
+                                (String) row[4]
+                        ))
+                        .toList();
+
+                return (Page<Object>) (Page<?>) new PageImpl<>(
+                        response,
+                        pageable,
+                        PostBackConversionLogdata.getTotalElements()
                 );
             }
         }
@@ -1422,6 +1786,11 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     private ApiResponseCampaign buildResponse(int status, List<InformationCampaign> data,String message)
+    {
+        return new ApiResponseCampaign(status,new CampaignData(data==null? Collections.emptyList():data),message);
+    }
+
+    private ApiResponseCampaign buildResponse_postBackConversion(int status, List<InformationCampaign> data,String message)
     {
         return new ApiResponseCampaign(status,new CampaignData(data==null? Collections.emptyList():data),message);
     }

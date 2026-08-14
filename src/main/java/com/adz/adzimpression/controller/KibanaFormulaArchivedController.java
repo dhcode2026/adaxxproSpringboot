@@ -34,8 +34,7 @@ public class KibanaFormulaArchivedController {
        if(apiRequestKibanaFormulaArchived.isDetailReport()==true)
        {
            return ResponseEntity.ok(
-                   kibanaFormulaArchivedService.getKibanaFormulaArchivedFilterDetails(apiRequestKibanaFormulaArchived,request,page,size)
-                   );
+                   kibanaFormulaArchivedService.getKibanaFormulaArchivedFilterDetails(apiRequestKibanaFormulaArchived,request,page,size));
        }
         return ResponseEntity.ok(
                 kibanaFormulaArchivedService.getKibanaFormulaArchivedFilter(apiRequestKibanaFormulaArchived,page, size)

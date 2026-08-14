@@ -4,11 +4,13 @@ import com.adz.adzimpression.payload.Campaign.*;
 import com.adz.adzimpression.payload.Campaign.log.ApiRequestPostBackConversion;
 import com.adz.adzimpression.payload.UpdateStatusRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface CampaignService {
     Object getAllCampaign(HttpServletRequest request);
 
-    Object getAllCampaignWithDate(CampaignApiRequest campaignApiRequest,HttpServletRequest request);
+    Object getAllCampaignWithDate(CampaignApiRequest campaignApiRequest,HttpServletRequest request,int page, int size);
 
     ApiResponseCampaign getCampaignById(Long id,HttpServletRequest request);
 
@@ -20,5 +22,5 @@ public interface CampaignService {
 
     ApiResponseCampaign deleteCampaignById(Long id,HttpServletRequest header);
 
-    Object getPostBackConversion(ApiRequestPostBackConversion apiRequestPostBackConversion, HttpServletRequest httpServletRequest);
+    Page<Object> getPostBackConversion(ApiRequestPostBackConversion apiRequestPostBackConversion, HttpServletRequest httpServletRequest, int page, int size);
 }

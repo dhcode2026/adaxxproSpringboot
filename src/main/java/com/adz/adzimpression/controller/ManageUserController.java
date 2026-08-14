@@ -20,35 +20,30 @@ public class ManageUserController {
     private final ManageUserService manageUserService;
 
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @GetMapping("/getAllManageUser")
     private ResponseEntity<ApiResponseManageUser> getAllManageUser()
     {
         return ResponseEntity.ok(manageUserService.getAllManageUser());
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @PostMapping("/createManageUser")
     public ResponseEntity<ApiResponseManageUser> createManageUser(@RequestBody ApiRequestManageUser apiRequestManageUser,HttpServletRequest header)
     {
        return ResponseEntity.status(HttpStatus.CREATED).body(manageUserService.createManageUser(apiRequestManageUser ,header));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @GetMapping("/getManageUserById/{manageUsersId}")
     public ResponseEntity<ApiResponseManageUser> getManageUserById(@PathVariable Long manageUsersId)
     {
       return  ResponseEntity.ok(manageUserService.getManageUserById(manageUsersId));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @PutMapping("/updateManageUserById/{manageUsersId}")
     public ResponseEntity<ApiResponseManageUser> updateManageUserById(@PathVariable Long manageUsersId,@RequestBody ApiRequestManageUser apiRequestManageUser,HttpServletRequest header)
     {
       return ResponseEntity.ok(manageUserService.updateManageUserById(manageUsersId,apiRequestManageUser,header));
     }
 
-    @PreAuthorize("hasRole('SUPER_ADMIN')")
     @DeleteMapping("/deleteManageUserById/{manageUsersId}")
     public ResponseEntity<ApiResponseManageUser> deleteManageUserById(@PathVariable Long manageUsersId,HttpServletRequest header)
     {
@@ -56,7 +51,6 @@ public class ManageUserController {
     }
 
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @GetMapping("/getBYDateRange")
     public ResponseEntity<ApiResponseManageUser> getBYDateRange(
             @RequestParam(name = "range",required = false)String range,
@@ -67,7 +61,6 @@ public class ManageUserController {
        return  ResponseEntity.ok(manageUserService.getBYDateRange(range,startDate,endDate));
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @PutMapping("/updateStatus/{manageUsersId}")
     public ResponseEntity<ApiResponseManageUser> updateStatus(@PathVariable Long manageUsersId, @RequestParam Integer status,HttpServletRequest header)
     {

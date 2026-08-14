@@ -2,10 +2,12 @@ package com.adz.adzimpression.controller;
 
 import com.adz.adzimpression.payload.domainlist.ApiRequestDomainList;
 import com.adz.adzimpression.payload.domainlist.ApiResponseDomainList;
+import com.adz.adzimpression.payload.domainlist.InformationDomainList;
 import com.adz.adzimpression.service.domainlist.DomainListService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,14 +20,13 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/domainList")
 @RequiredArgsConstructor
 public class DomainListController {
-
     private final DomainListService domainListService;
 
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @GetMapping("/getAllDomainList")
-    public ResponseEntity<ApiResponseDomainList> getAllDomainList()
+    public ResponseEntity<Page<InformationDomainList>> getAllDomainList(@RequestParam int page , @RequestParam int size)
     {
-        return ResponseEntity.ok(domainListService.getAllDomainList());
+        return ResponseEntity.ok(domainListService.getAllDomainList(page,size));
     }
 
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")

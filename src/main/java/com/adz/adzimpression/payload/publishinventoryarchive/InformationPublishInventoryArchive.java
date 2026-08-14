@@ -19,6 +19,7 @@ public class InformationPublishInventoryArchive implements Serializable {
     private Double observedCPM;
     private String exchange;
     private String adzType;
+    private String publisherName;
 
 
 

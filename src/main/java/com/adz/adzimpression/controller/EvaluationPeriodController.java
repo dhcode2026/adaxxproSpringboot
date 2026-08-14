@@ -18,14 +18,12 @@ public class EvaluationPeriodController {
 
     private final EvaluationPeriodService evaluationPeriodService;
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @GetMapping("/getAllEvaluationPeriod")
     public ResponseEntity<ApiResponseEvaluationPeriod> getAllEvaluationPeriod()
     {
        return  ResponseEntity.ok(evaluationPeriodService.getAllEvaluationPeriod());
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @PostMapping("/createEvaluationPeriod")
     public ResponseEntity<ApiResponseEvaluationPeriod> createEvaluationPeriod(@RequestBody ApiRequestEvaluationPeriod apiRequestEvaluationPeriod, HttpServletRequest header)
     {

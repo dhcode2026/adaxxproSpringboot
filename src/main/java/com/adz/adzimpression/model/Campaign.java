@@ -185,14 +185,15 @@ public class Campaign implements Serializable {
     private String fileName;
     private String radiusUnit;
     private String hyperlocalType;
+    private Double predictedCtr;
     private Integer billingStatus=0;
 
     @Column(columnDefinition = "text")
     private String mmpImpressionTrackingUrl;
     @Column(columnDefinition = "text")
     private String mmpClickTrackingUrl;
-
-
+    private String destinationUrl;
+    private String impressionTrackingUrl;
 
     @OneToOne(mappedBy = "campaign",fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference

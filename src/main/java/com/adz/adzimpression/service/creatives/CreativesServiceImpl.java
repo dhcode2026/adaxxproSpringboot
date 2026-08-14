@@ -56,11 +56,14 @@ public class CreativesServiceImpl implements CreativesService {
     private final AdminRepository adminRepository;
 
 
+    private final CreativesCreativesCompanionAdRepository creativesCompanionAdRepository;
+    private final CreativesEventTrackingUrlRepository creativesEventTrackingUrlRepository;
+
+
 
 
     @Override
     public ApiResponseCreatives getAllCreatives(HttpServletRequest httpServletRequest) {
-
 
 
         if(roleHelper.isSuperAdmin())
@@ -110,11 +113,9 @@ public class CreativesServiceImpl implements CreativesService {
         Brand brand=brandRepository.findById(brandId)
                 .orElseThrow(()->new ResourceNotFoundException(404, ResourceType.BRAND,"Brand Not Found"));
 
-        String Creative_path = " ";
+     String Creative_path = " ";
 
-
-        switch (apiRequestCreatives.getType()) {
-
+     switch (apiRequestCreatives.getType()) {
 
 
             case  "video": {
@@ -134,8 +135,6 @@ public class CreativesServiceImpl implements CreativesService {
 
                     Path filePath = folderPath.resolve(local_filename);
                     Files.write(filePath, fileBytes);
-
-
 
 
                 }
@@ -224,9 +223,13 @@ public class CreativesServiceImpl implements CreativesService {
         };
 
 
+
+
+
+
         Creatives creatives=mapper.map(apiRequestCreatives,Creatives.class);
         creatives.setBrands(brand);
-        creatives.setCreativePath(Creative_path);
+     //   creatives.setCreativePath(Creative_path);
 
         if ("banner".equalsIgnoreCase(creatives.getType())) {
             saveBannerSizeIfNotExists(creatives.getWidth(), creatives.getHeight());
@@ -258,6 +261,48 @@ public class CreativesServiceImpl implements CreativesService {
 
         }
         Creatives savedCreatives=creativesRepository.save(creatives);
+
+        if ("video".equals(apiRequestCreatives.getType())) {
+
+
+
+            if(apiRequestCreatives.getEventTrackingUrl()!=null && !apiRequestCreatives.getEventTrackingUrl().isEmpty()){
+                CreativesEventTrackingUrl trackingUrl = new CreativesEventTrackingUrl();
+                trackingUrl.setCreativesId(savedCreatives.getCreativesId());
+                trackingUrl.setEventTrackingUrl(apiRequestCreatives.getEventTrackingUrl());
+
+                creativesEventTrackingUrlRepository.save(trackingUrl);
+            }
+
+
+            if((apiRequestCreatives.getCompanionImage()!=null && !apiRequestCreatives.getCompanionImage().isBlank()) ||
+                    (apiRequestCreatives.getCompanionDestinationUrl()!=null && !apiRequestCreatives.getCompanionDestinationUrl().isBlank()) ||
+                    (apiRequestCreatives.getCompanionImpressionTrackingURL()!=null && !apiRequestCreatives.getCompanionImpressionTrackingURL().isEmpty())) {
+                CreativesCompanionAd companionAd = new CreativesCompanionAd();
+                companionAd.setCreativesId(savedCreatives.getCreativesId());
+
+                String cdnUrl = storageService.uploadBase64File(
+                        apiRequestCreatives.getCompanionImage(),
+                        apiRequestCreatives.getType(),
+                        apiRequestCreatives.getContenttype().equals("image/gif") ?"gif":"png"
+                );
+
+                companionAd.setCompanionImage(cdnUrl);
+
+                    companionAd.setCompanionDestinationUrl(apiRequestCreatives.getCompanionDestinationUrl());
+
+                    companionAd.setCompanionImpressionTrackingURL(apiRequestCreatives.getCompanionImpressionTrackingURL());
+
+                creativesCompanionAdRepository.save(companionAd);
+            }
+
+
+
+
+        }
+
+
+
         auditLogServiceImpl.auditlogsave("creative",savedCreatives.getCreativesId(), Long.valueOf(httpServletRequest.getHeader("userId")),"creative created",savedCreatives);
         return buildResponse(201,Collections.singletonList(mapToInfo(savedCreatives)),"Creatives data fetched successfully");
     }
@@ -345,11 +390,17 @@ public class CreativesServiceImpl implements CreativesService {
                     String mmpImpressionTrackingUrl = campaign.getMmpImpressionTrackingUrl();
 
                     String html =
-                            "<img src=\"{impression_url}&redirect="+mmpImpressionTrackingUrl+"&creatives_impression_url="+creatives.getImpressionTrackingUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&cmp=0\" width=\"1\" height=\"1\" style=\"display:none;\" />\n"
-                                    + "\n"
-                                    + "<a href=\"{click_url}&redirect="+mmpClickTrackingUrl+"&creatives_click_url="+creatives.getDestinationUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&clk=0\" target=\"_blank\">\n"
-                                    + "  <img src=\""+cdnUrl+"\" width=\""+width+"\" height=\""+height+"\" border=\"0\" />\n"
+                            "<img src=\"{impression_url}\" "
+                                    + "width=\"1\" height=\"1\" style=\"display:none;\" />\n"
+                                    + "<img src=\"" + campaign.getImpressionTrackingUrl() + "\" "
+                                    + "width=\"1\" height=\"1\" style=\"display:none;\" />\n"
+                                    + "<a href=\"{click_url}&redirect="+campaign.getDestinationUrl()+"\" target=\"_blank\">\n"
+                                    + "  <img src=\"" + cdnUrl + "\" "
+                                    + "width=\"" + width + "\" "
+                                    + "height=\"" + height + "\" "
+                                    + "border=\"0\" />\n"
                                     + "</a>";
+
                     creatives.setHtmltemplate(html);
                     BannerImage bannerImage=new BannerImage(creatives.getCustomerId(),campaignId,creativeId,creatives.getSubId(),creatives.getType(),creatives.getIntervalStart(),creatives.getIntervalEnd(),creatives.getTotalBudget(),creatives.getWidth(),creatives.getHeight(),creatives.getBidEcpm(),creatives.getCur(),creatives.getTotalCost(),creatives.getContenttype(),creatives.getImageUrl(),creatives.getHtmltemplate(),creatives.getBids(),creatives.getClicks(),creatives.getPixels(),creatives.getWins(),creatives.getDailyBudget(),creatives.getHourlyBudget(),creatives.getDailyCost(),creatives.getTargetId(),creatives.getCreatedAt(),creatives.getUpdatedAt(),creatives.getName(),creatives.getFrequencySpec(),creatives.getFrequencyExpire(),creatives.getFrequencyCount(),creatives.getHourlyCost(),creatives.getDeals(),creatives.getWidthRange(),creatives.getHeightRange(),creatives.getWidthHeightList(),creatives.getRules(),creatives.getPosition(),creatives.getInterstitial(),creatives.getExtSpec(),creatives.getAttr(),creatives.getImage(),creatives.getBannerSize(),creatives.getImpressionTrackingUrl(),creatives.getBrandName(),creatives.getImageUpload(),creatives.getDestinationUrl(),creatives.getStatus(),creatives.getBrands(),creatives.getBrandCategory(),creatives.getCreativeAttributes());
                     bannerImageRepository.save(bannerImage);
@@ -393,7 +444,12 @@ public class CreativesServiceImpl implements CreativesService {
                         + "      \"InLine\": {"
                         + "        \"AdSystem\": \"video\","
                         + "        \"AdTitle\": \""+creatives.getName()+"\","
-                        + "        \"Impression\": \"{impression_url}&redirect=" + mmpImpressionTrackingUrl + "&creatives_impression_url="+impressionTrackingUrl+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&cmp=0\","
+//                        + "        <Impression><![CDATA[{impression_url}]]></Impression>"
+//                        + "        <Impression><![CDATA[" + creatives.getImpressionTrackingUrl() + "]]></Impression>"
+                        + "        \"Impression\": ["
+                        + "          \"{impression_url}\","
+                        + "          \"" + campaign.getImpressionTrackingUrl() + "\""
+                        + "        ],"
                         + "        \"Creatives\": ["
                         + "          {"
                         + "            \"Creative\": {"
@@ -412,10 +468,8 @@ public class CreativesServiceImpl implements CreativesService {
                         + "                  {\"event\": \"fullscreen\", \"url\": \""+creativesMainDomain+"track?adid=" + campaignId + "&crid="+creatives.getCreativesId()+"&event=fullscreen\"}"
                         + "                ],"
                         + "                \"VideoClicks\": {"
-                        + "                  \"ClickThrough\": \"{click_url}&redirect="+ mmpClickTrackingUrl
-                        + "&creatives_click_url="
-                        + destinationUrl
-                        + "&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&clk=0\""
+                        + "                  \"ClickThrough\": \"{click_url}&redirect="+campaign.getDestinationUrl()
+                        + "                 \""
                         + "                },"
                         + "                \"MediaFiles\": ["
                         + "                  {"
@@ -549,12 +603,20 @@ public class CreativesServiceImpl implements CreativesService {
                     String mmpImpressionTrackingUrl = campaign.getMmpImpressionTrackingUrl();
                     String cdnUrl=updatedCreatives.getImage();
 
+
                     String html =
-                            "<img src=\"{impression_url}&redirect="+mmpImpressionTrackingUrl+"&creatives_impression_url="+creatives.getImpressionTrackingUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&cmp=0\" width=\"1\" height=\"1\" style=\"display:none;\" />\n"
-                                    + "\n"
-                                    + "<a href=\"{click_url}&redirect="+mmpClickTrackingUrl+"&creatives_click_url="+creatives.getDestinationUrl()+"&advertising_id={advertising_id}&gaid={gaid}&source={source}&ip={ip}&user_agent={user_agent}&clk=0\" target=\"_blank\">\n"
-                                    + "  <img src=\""+cdnUrl+"\" width=\""+width+"\" height=\""+height+"\" border=\"0\" />\n"
+                            "<img src=\"{impression_url}\" "
+                                    + "width=\"1\" height=\"1\" style=\"display:none;\" />\n"
+                                    + "<img src=\"" + campaign.getImpressionTrackingUrl() + "\" "
+                                    + "width=\"1\" height=\"1\" style=\"display:none;\" />\n"
+                                    + "<a href=\"{click_url}&redirect="+campaign.getDestinationUrl()+"\" target=\"_blank\">\n"
+                                    + "  <img src=\"" + cdnUrl + "\" "
+                                    + "width=\"" + width + "\" "
+                                    + "height=\"" + height + "\" "
+                                    + "border=\"0\" />\n"
                                     + "</a>";
+
+
                     bannerImage.setHtmltemplate(html);
 
                     bannerImage.setCustomerId(apiRequestCreatives.getCustomerId());
@@ -906,6 +968,7 @@ public class CreativesServiceImpl implements CreativesService {
                         creatives.setVideo(apiRequestCreatives.getVideo());
                     }
 
+
                     creatives.setCustomerId(apiRequestCreatives.getCustomerId());
                     creatives.setSubId(apiRequestCreatives.getSubId());
                     creatives.setBrandCategory(apiRequestCreatives.getBrandCategory());
@@ -1025,6 +1088,29 @@ public class CreativesServiceImpl implements CreativesService {
                     bannerVideos.setPosition(apiRequestCreatives.getPosition());
                     bannerVideos.setCreativeAttributes(apiRequestCreatives.getCreativeAttributes());
                     bannerVideosRepository.save(bannerVideos);
+
+
+                    if ("video".equals(apiRequestCreatives.getType())) {
+
+                        CreativesEventTrackingUrl trackingUrl =
+                                creativesEventTrackingUrlRepository.findByCreativesId(creativesId);
+
+
+                        trackingUrl.setEventTrackingUrl(apiRequestCreatives.getEventTrackingUrl());
+
+                        CreativesCompanionAd companionAd =
+                                creativesCompanionAdRepository.findByCreativesId(creativesId);
+
+
+                        companionAd.setCompanionImage(apiRequestCreatives.getCompanionImage());
+                        companionAd.setCompanionDestinationUrl(apiRequestCreatives.getCompanionDestinationUrl());
+                        companionAd.setCompanionImpressionTrackingURL(
+                                apiRequestCreatives.getCompanionImpressionTrackingURL());
+
+                        creativesEventTrackingUrlRepository.save(trackingUrl);
+                        creativesCompanionAdRepository.save(companionAd);
+                    }
+
 
                     auditLogServiceImpl.auditlogsave("creative",creativesId, Long.valueOf(header.getHeader("userId")),"Creative Video update",apiRequestCreatives);
 
@@ -1173,6 +1259,29 @@ public class CreativesServiceImpl implements CreativesService {
                     creatives.setVastXml(apiRequestCreatives.getVastXml());
                     creatives.setCreativeAttributes(apiRequestCreatives.getCreativeAttributes());
                     Creatives updatedCreatives =creativesRepository.save(creatives);
+
+                    if ("video".equals(apiRequestCreatives.getType())) {
+
+                        CreativesEventTrackingUrl trackingUrl =
+                                creativesEventTrackingUrlRepository.findByCreativesId(creativesId);
+
+
+                        trackingUrl.setEventTrackingUrl(apiRequestCreatives.getEventTrackingUrl());
+
+                        CreativesCompanionAd companionAd =
+                                creativesCompanionAdRepository.findByCreativesId(creativesId);
+
+
+                        companionAd.setCompanionImage(apiRequestCreatives.getCompanionImage());
+                        companionAd.setCompanionDestinationUrl(apiRequestCreatives.getCompanionDestinationUrl());
+                        companionAd.setCompanionImpressionTrackingURL(
+                                apiRequestCreatives.getCompanionImpressionTrackingURL());
+
+                        creativesEventTrackingUrlRepository.save(trackingUrl);
+                        creativesCompanionAdRepository.save(companionAd);
+                    }
+
+
                     auditLogServiceImpl.auditlogsave("creative",creativesId, Long.valueOf(header.getHeader("userId")),"Creative Video update",apiRequestCreatives);
                     return buildResponse(200,Collections.singletonList(mapToInfo(updatedCreatives))," creatives updated successfully");
 
@@ -1633,12 +1742,43 @@ public class CreativesServiceImpl implements CreativesService {
 
     private InformationCreatives mapToInfo(Creatives creatives)
     {
+
+        if ("video".equalsIgnoreCase(creatives.getType())) {
+            InformationCreatives info = mapper.map(creatives, InformationCreatives.class);
+
+
+            CreativesEventTrackingUrl tracking =
+                    creativesEventTrackingUrlRepository
+                            .findByCreativesId(creatives.getCreativesId());
+
+            if (tracking != null) {
+                info.setEventTrackingUrl(tracking.getEventTrackingUrl());
+            }
+
+            CreativesCompanionAd companion =
+                    creativesCompanionAdRepository
+                            .findByCreativesId(creatives.getCreativesId());
+
+            if (companion != null) {
+                info.setCompanionImage(companion.getCompanionImage());
+                info.setCompanionDestinationUrl(companion.getCompanionDestinationUrl());
+                info.setCompanionImpressionTrackingURL(
+                        companion.getCompanionImpressionTrackingURL());
+            }
+            return info;
+        }
+
         return mapper.map(creatives, InformationCreatives.class);
+
     }
 
     private ApiResponseCreatives buildResponse(int status, List<InformationCreatives> data,String message)
     {
         return new ApiResponseCreatives(status,new CreativesData(data==null? Collections.emptyList():data),message);
+
+
+
+
     }
 
     private Creatives findByIdOrThrow(Long creativesId)

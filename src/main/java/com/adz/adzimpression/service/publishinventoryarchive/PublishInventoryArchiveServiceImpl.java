@@ -56,7 +56,8 @@ public class PublishInventoryArchiveServiceImpl implements PublishInventoryArchi
                             "COUNT(domain) AS yesterdayAuction,"+
                             " SUM(observedcpm)AS observedCPM, " +
                             " MAX(exchange) as exchange, " +
-                            " MAX(adz_type) as adzType " +
+                            " MAX(adz_type) as adzType, " +
+                            "MAX(publisher_name) as publisherName "+
                             " FROM publish_inventory WHERE 1=1 "
             );
             List<String> adType = request.getAdType();
@@ -67,6 +68,7 @@ public class PublishInventoryArchiveServiceImpl implements PublishInventoryArchi
             List<String> domainType = request.getDomainType();
             List<String> adSize = request.getAdSize();
             List<String> categories = request.getCategories();
+
 
 
 

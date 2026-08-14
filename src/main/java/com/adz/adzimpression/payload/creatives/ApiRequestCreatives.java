@@ -129,4 +129,10 @@ public class ApiRequestCreatives {
     private Long agencyId;
     private Long advertiserId;
     private Long userId;
+
+    private List<String> eventTrackingUrl;
+    private String CompanionImage;
+    private String CompanionDestinationUrl;
+    private List<String> CompanionImpressionTrackingURL;
+
 }

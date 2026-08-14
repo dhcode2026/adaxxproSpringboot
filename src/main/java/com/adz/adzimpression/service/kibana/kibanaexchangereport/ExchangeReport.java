@@ -87,7 +87,7 @@ public class ExchangeReport {
                     int    request       = exchange.path("total_request").path("doc_count").asInt(0);
                     int    responseCount = exchange.path("total_response").path("doc_count").asInt(0);
                     int    wins          = exchange.path("wins").path("unique_wins").path("value").asInt(0);
-                    int    clicks        = exchange.path("clicks").path("doc_count").asInt(0);
+                    int    clicks        = exchange.path("clicks").path("unique_clicks").path("value").asInt(0);
                     double fillRate      = request == 0 ? 0 : ((double) responseCount / request) * 100;
 
                     KibanaExchangeReport report = new KibanaExchangeReport();

@@ -28,9 +28,9 @@ public class CampaignController {
 
 
     @PostMapping("/getAllCampaignWithDate")
-    public ResponseEntity<?>  getAllCampaignWithDate(@RequestBody CampaignApiRequest campaignApiRequest,HttpServletRequest request)
+    public ResponseEntity<?>  getAllCampaignWithDate(@RequestBody CampaignApiRequest campaignApiRequest,HttpServletRequest request,@RequestParam int page, @RequestParam int size)
     {
-        return ResponseEntity.ok(campaignService.getAllCampaignWithDate(campaignApiRequest,request));
+        return ResponseEntity.ok(campaignService.getAllCampaignWithDate(campaignApiRequest,request,page,size));
     }
 
 
@@ -71,9 +71,8 @@ public class CampaignController {
     }
 
     @PostMapping("/getPostBackConversion")
-    public  ResponseEntity<?> getPostBackConversion(@RequestBody ApiRequestPostBackConversion apiRequestPostBackConversion, HttpServletRequest httpServletRequest)
+    public  ResponseEntity<?> getPostBackConversion(@RequestBody ApiRequestPostBackConversion apiRequestPostBackConversion, HttpServletRequest httpServletRequest,@RequestParam int page, @RequestParam int size)
     {
-
-        return ResponseEntity.ok(campaignService.getPostBackConversion(apiRequestPostBackConversion,httpServletRequest));
+        return ResponseEntity.ok(campaignService.getPostBackConversion(apiRequestPostBackConversion,httpServletRequest,page,size));
     }
 }

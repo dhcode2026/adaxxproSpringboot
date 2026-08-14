@@ -19,7 +19,7 @@ public class KibanaCreativeController {
     private final KibanaCreativeService kibanaCreativeService;
 
     @PostMapping("/getkibanaCreative")
-    public  ResponseEntity<Page<?>> getKibanaCreative(@RequestBody ApiRequestKibanaCreative request, HttpServletRequest header_request, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size)
+    public  ResponseEntity<?> getKibanaCreative(@RequestBody ApiRequestKibanaCreative request, HttpServletRequest header_request, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size)
     {
         return ResponseEntity.ok(kibanaCreativeService.getKibanaCreative(request,header_request, page, size));
     }

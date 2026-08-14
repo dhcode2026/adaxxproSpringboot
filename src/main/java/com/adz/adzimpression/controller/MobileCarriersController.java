@@ -15,14 +15,12 @@ import org.springframework.web.bind.annotation.*;
 public class MobileCarriersController {
      private final MobileCarriersService mobileCarriersService;
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @GetMapping("/getAllMobileCarriers")
     public ResponseEntity<ApiResponseMobileCarriers> getAllMobileCarriers()
     {
         return ResponseEntity.ok(mobileCarriersService.getAllMobileCarriers());
     }
 
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','MASTER_ADMIN')")
     @PostMapping("/createMobileCarrier")
     public ResponseEntity<ApiResponseMobileCarriers> createMobileCarrier(@RequestBody ApiRequestMobileCarriers apiRequestMobileCarriers, HttpServletRequest header)
     {

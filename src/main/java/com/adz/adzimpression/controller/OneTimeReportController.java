@@ -5,6 +5,7 @@ import com.adz.adzimpression.payload.onetimereport.OneTimeReportResponse;
 import com.adz.adzimpression.service.onetimereportservice.ReportService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -44,16 +45,18 @@ public class OneTimeReportController {
     }
 
     @GetMapping("/getonetimereport")
-    public ResponseEntity<List<OneTimeReportResponse>> getOneTimeReport(
+    public ResponseEntity<Page<OneTimeReportResponse>> getOneTimeReport(
             @RequestHeader(value = "user_id", required = false) Long userIdHeader,
-            @RequestHeader(value = "userid", required = false) Long userIdHeaderAlt) {
+            @RequestHeader(value = "userid", required = false) Long userIdHeaderAlt,
+            @RequestParam int size , @RequestParam int page
+    ) {
 
         Long userId = userIdHeader != null ? userIdHeader : userIdHeaderAlt;
         if (userId == null) {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
 
-        List<OneTimeReportResponse> reports = reportService.getReportsByUser(userId);
+        Page<OneTimeReportResponse> reports = reportService.getReportsByUser(userId,page,size);
         return new ResponseEntity<>(reports, HttpStatus.OK);
     }
 

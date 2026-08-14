@@ -3,6 +3,9 @@ package com.adz.adzimpression.service.scheduledreport;
 import com.adz.adzimpression.model.ReportSchedule;
 import com.adz.adzimpression.model.ReportScheduleCampaign;
 import com.adz.adzimpression.payload.onetimereport.CampaignReportDto;
+import com.adz.adzimpression.payload.onetimereport.CountryReportDto;
+import com.adz.adzimpression.payload.onetimereport.CityReportDto;
+import com.adz.adzimpression.payload.onetimereport.DeviceTypeReportDto;
 import com.adz.adzimpression.payload.scheduledreport.ScheduledReportRequest;
 import com.adz.adzimpression.payload.scheduledreport.ScheduledReportResponse;
 import com.adz.adzimpression.repository.ReportScheduleCampaignRepository;
@@ -13,7 +16,12 @@ import com.adz.adzimpression.model.GeneratedReport;
 import com.adz.adzimpression.repository.GeneratedReportRepository;
 import com.adz.adzimpression.model.OneTimeReport;
 import com.adz.adzimpression.util.CsvConverter;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.querydsl.QPageRequest;import org.springframework.mail.javamail.JavaMailSender;import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
@@ -30,7 +38,7 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
 
 
 
-    
+
     private final ReportScheduleRepository scheduleRepository;
     private final ReportScheduleCampaignRepository scheduleCampaignRepository;
     private final OneTimeReportRepository oneTimeReportRepository;
@@ -161,6 +169,35 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
                             break;
                         default:
                             log.warn("Unknown Dimension ID for Report Type 2: {}", schedule.getDimension());
+                            generationStatus = "INVALID_CONFIG";
+                    }
+                    break;
+                case 3:
+                    switch (schedule.getDimension().intValue()) {
+                        case 14:
+                            log.info("Executing query for Report Type 3, Dimension 14");
+                            csvFilePath = executeCountryReportQuery(schedule, campaignIds);
+                            generationStatus = csvFilePath != null ? "SUCCESS" : "NO_DATA";
+                            break;
+                        case 15:
+                            log.info("Executing query for Report Type 3, Dimension 15");
+                            csvFilePath = executeCityReportQuery(schedule, campaignIds);
+                            generationStatus = csvFilePath != null ? "SUCCESS" : "NO_DATA";
+                            break;
+                        default:
+                            log.warn("Unknown Dimension ID for Report Type 3: {}", schedule.getDimension());
+                            generationStatus = "INVALID_CONFIG";
+                    }
+                    break;
+                case 4:
+                    switch (schedule.getDimension().intValue()) {
+                        case 24:
+                            log.info("Executing query for Report Type 4, Dimension 24");
+                            csvFilePath = executeDeviceTypeReportQuery(schedule, campaignIds);
+                            generationStatus = csvFilePath != null ? "SUCCESS" : "NO_DATA";
+                            break;
+                        default:
+                            log.warn("Unknown Dimension ID for Report Type 4: {}", schedule.getDimension());
                             generationStatus = "INVALID_CONFIG";
                     }
                     break;
@@ -362,6 +399,181 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
         return csvFilePath;
     }
 
+    private String executeCountryReportQuery(ReportSchedule schedule, List<Integer> campaignIds) {
+        String csvFilePath = null;
+        try {
+            log.info("QUERY: Executing country report query for schedule {}, campaigns: {}", schedule.getId(), campaignIds);
+
+            java.time.LocalDate[] dateRange = getDateRangeForDuration(schedule.getDuration());
+            String startDate = dateRange[0].toString();
+            String endDate = dateRange[1].toString();
+
+            log.info("QUERY: Calculated dynamic date range: {} to {} (duration: {})", startDate, endDate, schedule.getDuration());
+
+            List<DateInterval> intervals = calculateIntervals(startDate, endDate, schedule.getInterval());
+            List<CountryReportDto> reportData = new ArrayList<>();
+
+            for (DateInterval interval : intervals) {
+                List<Object[]> rawResults = oneTimeReportRepository.getCountryReportData(
+                        campaignIds, interval.getStart(), interval.getEnd());
+
+                List<CountryReportDto> results = new ArrayList<>();
+                if (!rawResults.isEmpty()) {
+                    results = mapCountryResultsToDtos(rawResults);
+                    try {
+                        java.time.LocalDate intervalDate = java.time.LocalDate.parse(interval.getStart());
+                        for (CountryReportDto dto : results) {
+                            dto.setDate(intervalDate);
+                        }
+                    } catch (Exception ex) {
+                        // ignore
+                    }
+                }
+                reportData.addAll(results);
+            }
+
+            if (reportData.isEmpty()) {
+                log.warn("QUERY: No data returned for schedule {}, generating empty CSV.", schedule.getId());
+            } else {
+                log.info("QUERY: Mapped {} rows to DTOs across {} intervals", reportData.size(), intervals.size());
+            }
+
+            // Generate CSV and save
+            csvFilePath = CsvConverter.saveCountryReportCsv(
+                    reportData, buildOneTimeReportEntity(schedule), "reports");
+
+            log.info("CSV: Country report generated successfully at: {}", csvFilePath);
+
+        } catch (Exception ex) {
+            log.error("QUERY ERROR for schedule {}: {}", schedule.getId(), ex.getMessage(), ex);
+        }
+
+        return csvFilePath;
+    }
+
+    private String executeCityReportQuery(ReportSchedule schedule, List<Integer> campaignIds) {
+        String csvFilePath = null;
+        try {
+            log.info("QUERY: Executing city report query for schedule {}, campaigns: {}", schedule.getId(), campaignIds);
+
+            java.time.LocalDate[] dateRange = getDateRangeForDuration(schedule.getDuration());
+            String startDate = dateRange[0].toString();
+            String endDate = dateRange[1].toString();
+
+            log.info("QUERY: Calculated dynamic date range: {} to {} (duration: {})", startDate, endDate, schedule.getDuration());
+
+            List<DateInterval> intervals = calculateIntervals(startDate, endDate, schedule.getInterval());
+            List<CityReportDto> reportData = new ArrayList<>();
+
+            for (DateInterval interval : intervals) {
+                List<Object[]> rawResults = oneTimeReportRepository.getCityReportData(
+                        campaignIds, interval.getStart(), interval.getEnd());
+
+                List<CityReportDto> results = new ArrayList<>();
+                if (!rawResults.isEmpty()) {
+                    results = mapCityResultsToDtos(rawResults);
+                    try {
+                        java.time.LocalDate intervalDate = java.time.LocalDate.parse(interval.getStart());
+                        for (CityReportDto dto : results) {
+                            dto.setDate(intervalDate);
+                        }
+                    } catch (Exception ex) {
+                        // ignore
+                    }
+                }
+                reportData.addAll(results);
+            }
+
+            if (reportData.isEmpty()) {
+                log.warn("QUERY: No data returned for schedule {}, generating empty CSV.", schedule.getId());
+            } else {
+                log.info("QUERY: Mapped {} rows to DTOs across {} intervals", reportData.size(), intervals.size());
+            }
+
+            // Generate CSV and save
+            csvFilePath = CsvConverter.saveCityReportCsv(
+                    reportData, buildOneTimeReportEntity(schedule), "reports");
+
+            log.info("CSV: City report generated successfully at: {}", csvFilePath);
+
+        } catch (Exception ex) {
+            log.error("QUERY ERROR for schedule {}: {}", schedule.getId(), ex.getMessage(), ex);
+        }
+
+        return csvFilePath;
+    }
+
+    private String executeDeviceTypeReportQuery(ReportSchedule schedule, List<Integer> campaignIds) {
+        String csvFilePath = null;
+        try {
+            log.info("QUERY: Executing device type report query for schedule {}, campaigns: {}", schedule.getId(), campaignIds);
+
+            java.time.LocalDate[] dateRange = getDateRangeForDuration(schedule.getDuration());
+            String startDate = dateRange[0].toString();
+            String endDate = dateRange[1].toString();
+
+            log.info("QUERY: Calculated dynamic date range: {} to {} (duration: {})", startDate, endDate, schedule.getDuration());
+
+            List<DateInterval> intervals = calculateIntervals(startDate, endDate, schedule.getInterval());
+            List<DeviceTypeReportDto> reportData = new ArrayList<>();
+
+            for (DateInterval interval : intervals) {
+                List<Object[]> rawResults = oneTimeReportRepository.getDeviceTypeReportData(
+                        campaignIds, interval.getStart(), interval.getEnd());
+
+                List<DeviceTypeReportDto> results = new ArrayList<>();
+                if (!rawResults.isEmpty()) {
+                    results = mapDeviceTypeResultsToDtos(rawResults);
+                    try {
+                        java.time.LocalDate intervalDate = java.time.LocalDate.parse(interval.getStart());
+                        for (DeviceTypeReportDto dto : results) {
+                            dto.setDate(intervalDate);
+                        }
+                    } catch (Exception ex) {
+                        // ignore
+                    }
+                }
+                reportData.addAll(results);
+            }
+
+            if (reportData.isEmpty()) {
+                log.warn("QUERY: No data returned for schedule {}, generating empty CSV.", schedule.getId());
+            } else {
+                log.info("QUERY: Mapped {} rows to DTOs across {} intervals", reportData.size(), intervals.size());
+            }
+
+            // Generate CSV and save
+            csvFilePath = CsvConverter.saveDeviceTypeReportCsv(
+                    reportData, buildOneTimeReportEntity(schedule), "reports");
+
+            log.info("CSV: Device type report generated successfully at: {}", csvFilePath);
+
+        } catch (Exception ex) {
+            log.error("QUERY ERROR for schedule {}: {}", schedule.getId(), ex.getMessage(), ex);
+        }
+
+        return csvFilePath;
+    }
+
+    private List<DeviceTypeReportDto> mapDeviceTypeResultsToDtos(List<Object[]> rawResults) {
+        List<DeviceTypeReportDto> dtos = new ArrayList<>();
+        for (Object[] row : rawResults) {
+            DeviceTypeReportDto dto = new DeviceTypeReportDto();
+            if (row != null && row.length >= 8) {
+                dto.setCampaignId(toLong(row[0]));
+                dto.setCampaignName(row[1] != null ? row[1].toString() : null);
+                dto.setKibanaDeviceTypeId(toInteger(row[2]));
+                dto.setDeviceTypeName(row[3] != null ? row[3].toString() : null);
+                dto.setImpressions(toDouble(row[4]));
+                dto.setRequests(toDouble(row[5]));
+                dto.setResponses(toDouble(row[6]));
+                dto.setWins(toDouble(row[7]));
+            }
+            dtos.add(dto);
+        }
+        return dtos;
+    }
+
     private java.time.LocalDate[] getDateRangeForDuration(String duration) {
         // Calculate dates relative to Asia/Kolkata
         java.time.LocalDate today = java.time.LocalDate.now(APP_ZONE_ID);
@@ -450,6 +662,43 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
                 dto.setPrice(toDouble(row[9]));
             }
 
+            dtos.add(dto);
+        }
+        return dtos;
+    }
+
+    private List<CountryReportDto> mapCountryResultsToDtos(List<Object[]> rawResults) {
+        List<CountryReportDto> dtos = new ArrayList<>();
+        for (Object[] row : rawResults) {
+            CountryReportDto dto = new CountryReportDto();
+            if (row != null && row.length >= 7) {
+                dto.setCampaignId(toLong(row[0]));
+                dto.setCampaignName(row[1] != null ? row[1].toString() : null);
+                dto.setCountry(row[2] != null ? row[2].toString() : null);
+                dto.setRequest(toDouble(row[3]));
+                dto.setResponse(toDouble(row[4]));
+                dto.setTotalWin(toDouble(row[5]));
+                dto.setClicks(toDouble(row[6]));
+            }
+            dtos.add(dto);
+        }
+        return dtos;
+    }
+
+    private List<CityReportDto> mapCityResultsToDtos(List<Object[]> rawResults) {
+        List<CityReportDto> dtos = new ArrayList<>();
+        for (Object[] row : rawResults) {
+            CityReportDto dto = new CityReportDto();
+            if (row != null && row.length >= 8) {
+                dto.setCampaignId(toLong(row[0]));
+                dto.setCampaignName(row[1] != null ? row[1].toString() : null);
+                dto.setCountry(row[2] != null ? row[2].toString() : null);
+                dto.setCity(row[3] != null ? row[3].toString() : null);
+                dto.setRequest(toDouble(row[4]));
+                dto.setResponse(toDouble(row[5]));
+                dto.setTotalWin(toDouble(row[6]));
+                dto.setClicks(toDouble(row[7]));
+            }
             dtos.add(dto);
         }
         return dtos;
@@ -545,10 +794,17 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
     }
 
     @Override
-    public List<ScheduledReportResponse> getSchedulesByUser(Long userId) {
-        List<ReportSchedule> schedules = scheduleRepository.findByUserIdOrderByCreatedAtDesc(userId);
+    public Page<ScheduledReportResponse> getSchedulesByUser(Long userId, int page, int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<ReportSchedule> schedules =
+                scheduleRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+
         List<ScheduledReportResponse> out = new ArrayList<>();
-        for (ReportSchedule s : schedules) {
+
+        for (ReportSchedule s : schedules.getContent()) {
+
             ScheduledReportResponse r = new ScheduledReportResponse();
             r.setId(s.getId());
             r.setName(s.getName());
@@ -567,15 +823,21 @@ public class ScheduledReportServiceImpl implements ScheduledReportService {
             r.setCreatedAt(s.getCreatedAt());
 
             // fetch campaigns
-            List<ReportScheduleCampaign> scs = scheduleCampaignRepository.findByScheduleId(s.getId());
+            List<ReportScheduleCampaign> scs =
+                    scheduleCampaignRepository.findByScheduleId(s.getId());
+
             List<Long> cids = new ArrayList<>();
-            for (ReportScheduleCampaign sc : scs) cids.add(sc.getCampaignId());
+            for (ReportScheduleCampaign sc : scs) {
+                cids.add(sc.getCampaignId());
+            }
+
             r.setCampaignIds(cids);
             r.setRemainingReports(calculateRemainingOccurrences(s));
 
             out.add(r);
         }
-        return out;
+
+        return new PageImpl<>(out, pageable, schedules.getTotalElements());
     }
 
     @Override

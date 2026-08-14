@@ -5,11 +5,17 @@ import com.adz.adzimpression.payload.onetimereport.ApiRequestReport;
 import com.adz.adzimpression.payload.onetimereport.CampaignReportDto;
 import com.adz.adzimpression.payload.onetimereport.CreativeReportDto;
 import com.adz.adzimpression.payload.onetimereport.AdsSizeReportDto;
+import com.adz.adzimpression.payload.onetimereport.CountryReportDto;
+import com.adz.adzimpression.payload.onetimereport.CityReportDto;
+import com.adz.adzimpression.payload.onetimereport.DeviceTypeReportDto;
 import com.adz.adzimpression.payload.onetimereport.OneTimeReportResponse;
 import com.adz.adzimpression.repository.OneTimeReportRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
@@ -123,6 +129,30 @@ public class ReportServiceImpl implements ReportService {
                             log.warn("Unknown Dimension ID for Report Type 2: {}", reportDto.getDimensionId());
                     }
                     break;
+                case 3:
+                    switch (reportDto.getDimensionId().intValue()) {
+                        case 14:
+                            log.info("Executing query for Report Type 3, Dimension 14");
+                            executeCountryReportQuery(reportDto, entity);
+                            break;
+                        case 15:
+                            log.info("Executing query for Report Type 3, Dimension 15");
+                            executeCityReportQuery(reportDto, entity);
+                            break;
+                        default:
+                            log.warn("Unknown Dimension ID for Report Type 3: {}", reportDto.getDimensionId());
+                    }
+                    break;
+                case 4:
+                    switch (reportDto.getDimensionId().intValue()) {
+                        case 24:
+                            log.info("Executing query for Report Type 4, Dimension 24");
+                            executeDeviceTypeReportQuery(reportDto, entity);
+                            break;
+                        default:
+                            log.warn("Unknown Dimension ID for Report Type 4: {}", reportDto.getDimensionId());
+                    }
+                    break;
                 default:
                     log.warn("Unknown Report Type ID: {}", reportDto.getReportTypeId());
             }
@@ -131,21 +161,26 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public List<OneTimeReportResponse> getReportsByUser(Long userId) {
-        List<OneTimeReportResponse> responses = new ArrayList<>();
+
+    public Page<OneTimeReportResponse> getReportsByUser(Long userId, int page, int size) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
         if (userId == null) {
-            return responses;
+            return Page.empty(pageable);
         }
 
-        List<OneTimeReport> reports = oneTimeReportRepository.findByUserIdOrderByCreatedTimeDesc(userId);
-        for (OneTimeReport r : reports) {
-            OneTimeReportResponse resp =
-                    new OneTimeReportResponse(
-                            r.getId(), r.getReportName(), r.getCreatedTime(), r.getExpireTime(), r.getStatus(), r.getCsvFilePath()
-                    );
-            responses.add(resp);
-        }
-        return responses;
+        Page<OneTimeReport> reports =
+                oneTimeReportRepository.findByUserIdOrderByCreatedTimeDesc(userId, pageable);
+
+        return reports.map(r -> new OneTimeReportResponse(
+                r.getId(),
+                r.getReportName(),
+                r.getCreatedTime(),
+                r.getExpireTime(),
+                r.getStatus(),
+                r.getCsvFilePath()
+        ));
     }
 
     private static class DateInterval {
@@ -536,6 +571,218 @@ public class ReportServiceImpl implements ReportService {
             dtos.add(dto);
         }
 
+        return dtos;
+    }
+
+    private void executeCountryReportQuery(ApiRequestReport reportDto, OneTimeReport entity) {
+        try {
+            if (reportDto.getScopes() == null || reportDto.getScopes().isEmpty()) {
+                log.warn("No scopes/campaign IDs provided in country report request");
+                entity.setStatus("FAILED");
+                oneTimeReportRepository.save(entity);
+                return;
+            }
+            if (reportDto.getStartDate() == null || reportDto.getEndDate() == null) {
+                log.warn("Start date or end date is missing in country report request");
+                entity.setStatus("FAILED");
+                oneTimeReportRepository.save(entity);
+                return;
+            }
+
+            List<CountryReportDto> allResults = new ArrayList<>();
+            List<DateInterval> intervals = calculateIntervals(reportDto.getStartDate(), reportDto.getEndDate(), entity.getInterval());
+
+            for (DateInterval interval : intervals) {
+                List<Object[]> rawResults = oneTimeReportRepository.getCountryReportData(
+                        reportDto.getScopes(),
+                        interval.getStart(),
+                        interval.getEnd()
+                );
+
+                List<CountryReportDto> results = mapCountryResultsToDtos(rawResults);
+                
+                try {
+                    java.time.LocalDate intervalDate = java.time.LocalDate.parse(interval.getStart());
+                    for (CountryReportDto dto : results) {
+                        dto.setDate(intervalDate);
+                    }
+                } catch (Exception ex) {
+                    // ignore
+                }
+
+                allResults.addAll(results);
+            }
+
+            log.info("Country report query executed successfully. Returned {} rows", allResults.size());
+
+            String csvFilePath = com.adz.adzimpression.util.CsvConverter.saveCountryReportCsv(allResults, entity, REPORTS_FOLDER);
+            entity.setCsvFilePath(csvFilePath);
+            entity.setStatus("GENERATED");
+            oneTimeReportRepository.save(entity);
+            log.info("CSV country report saved to: {}", csvFilePath);
+
+        } catch (Exception e) {
+            log.error("Error executing country report query", e);
+            entity.setStatus("FAILED");
+            oneTimeReportRepository.save(entity);
+        }
+    }
+
+    private List<CountryReportDto> mapCountryResultsToDtos(List<Object[]> rawResults) {
+        List<CountryReportDto> dtos = new ArrayList<>();
+        for (Object[] row : rawResults) {
+            CountryReportDto dto = new CountryReportDto();
+            dto.setCampaignId(toLongSafe(getSafely(row, 0)));
+            dto.setCampaignName(getSafely(row, 1) != null ? getSafely(row, 1).toString() : null);
+            dto.setCountry(getSafely(row, 2) != null ? getSafely(row, 2).toString() : null);
+            dto.setRequest(toDoubleSafe(getSafely(row, 3)));
+            dto.setResponse(toDoubleSafe(getSafely(row, 4)));
+            dto.setTotalWin(toDoubleSafe(getSafely(row, 5)));
+            dto.setClicks(toDoubleSafe(getSafely(row, 6)));
+            dtos.add(dto);
+        }
+        return dtos;
+    }
+
+    private void executeCityReportQuery(ApiRequestReport reportDto, OneTimeReport entity) {
+        try {
+            if (reportDto.getScopes() == null || reportDto.getScopes().isEmpty()) {
+                log.warn("No scopes/campaign IDs provided in city report request");
+                entity.setStatus("FAILED");
+                oneTimeReportRepository.save(entity);
+                return;
+            }
+            if (reportDto.getStartDate() == null || reportDto.getEndDate() == null) {
+                log.warn("Start date or end date is missing in city report request");
+                entity.setStatus("FAILED");
+                oneTimeReportRepository.save(entity);
+                return;
+            }
+
+            List<CityReportDto> allResults = new ArrayList<>();
+            List<DateInterval> intervals = calculateIntervals(reportDto.getStartDate(), reportDto.getEndDate(), entity.getInterval());
+
+            for (DateInterval interval : intervals) {
+                List<Object[]> rawResults = oneTimeReportRepository.getCityReportData(
+                        reportDto.getScopes(),
+                        interval.getStart(),
+                        interval.getEnd()
+                );
+
+                List<CityReportDto> results = mapCityResultsToDtos(rawResults);
+                
+                try {
+                    java.time.LocalDate intervalDate = java.time.LocalDate.parse(interval.getStart());
+                    for (CityReportDto dto : results) {
+                        dto.setDate(intervalDate);
+                    }
+                } catch (Exception ex) {
+                    // ignore
+                }
+
+                allResults.addAll(results);
+            }
+
+            log.info("City report query executed successfully. Returned {} rows", allResults.size());
+
+            String csvFilePath = com.adz.adzimpression.util.CsvConverter.saveCityReportCsv(allResults, entity, REPORTS_FOLDER);
+            entity.setCsvFilePath(csvFilePath);
+            entity.setStatus("GENERATED");
+            oneTimeReportRepository.save(entity);
+            log.info("CSV city report saved to: {}", csvFilePath);
+
+        } catch (Exception e) {
+            log.error("Error executing city report query", e);
+            entity.setStatus("FAILED");
+            oneTimeReportRepository.save(entity);
+        }
+    }
+
+    private List<CityReportDto> mapCityResultsToDtos(List<Object[]> rawResults) {
+        List<CityReportDto> dtos = new ArrayList<>();
+        for (Object[] row : rawResults) {
+            CityReportDto dto = new CityReportDto();
+            dto.setCampaignId(toLongSafe(getSafely(row, 0)));
+            dto.setCampaignName(getSafely(row, 1) != null ? getSafely(row, 1).toString() : null);
+            dto.setCountry(getSafely(row, 2) != null ? getSafely(row, 2).toString() : null);
+            dto.setCity(getSafely(row, 3) != null ? getSafely(row, 3).toString() : null);
+            dto.setRequest(toDoubleSafe(getSafely(row, 4)));
+            dto.setResponse(toDoubleSafe(getSafely(row, 5)));
+            dto.setTotalWin(toDoubleSafe(getSafely(row, 6)));
+            dto.setClicks(toDoubleSafe(getSafely(row, 7)));
+            dtos.add(dto);
+        }
+        return dtos;
+    }
+
+    private void executeDeviceTypeReportQuery(ApiRequestReport reportDto, OneTimeReport entity) {
+        try {
+            if (reportDto.getScopes() == null || reportDto.getScopes().isEmpty()) {
+                log.warn("No scopes/campaign IDs provided in device type report request");
+                entity.setStatus("FAILED");
+                oneTimeReportRepository.save(entity);
+                return;
+            }
+            if (reportDto.getStartDate() == null || reportDto.getEndDate() == null) {
+                log.warn("Start date or end date is missing in device type report request");
+                entity.setStatus("FAILED");
+                oneTimeReportRepository.save(entity);
+                return;
+            }
+
+            List<DeviceTypeReportDto> allResults = new ArrayList<>();
+            List<DateInterval> intervals = calculateIntervals(reportDto.getStartDate(), reportDto.getEndDate(), entity.getInterval());
+
+            for (DateInterval interval : intervals) {
+                List<Object[]> rawResults = oneTimeReportRepository.getDeviceTypeReportData(
+                        reportDto.getScopes(),
+                        interval.getStart(),
+                        interval.getEnd()
+                );
+
+                List<DeviceTypeReportDto> results = mapDeviceTypeResultsToDtos(rawResults);
+                
+                try {
+                    java.time.LocalDate intervalDate = java.time.LocalDate.parse(interval.getStart());
+                    for (DeviceTypeReportDto dto : results) {
+                        dto.setDate(intervalDate);
+                    }
+                } catch (Exception ex) {
+                    // ignore
+                }
+
+                allResults.addAll(results);
+            }
+
+            log.info("Device type report query executed successfully. Returned {} rows", allResults.size());
+
+            String csvFilePath = com.adz.adzimpression.util.CsvConverter.saveDeviceTypeReportCsv(allResults, entity, REPORTS_FOLDER);
+            entity.setCsvFilePath(csvFilePath);
+            entity.setStatus("GENERATED");
+            oneTimeReportRepository.save(entity);
+            log.info("CSV device type report saved to: {}", csvFilePath);
+
+        } catch (Exception e) {
+            log.error("Error executing device type report query", e);
+            entity.setStatus("FAILED");
+            oneTimeReportRepository.save(entity);
+        }
+    }
+
+    private List<DeviceTypeReportDto> mapDeviceTypeResultsToDtos(List<Object[]> rawResults) {
+        List<DeviceTypeReportDto> dtos = new ArrayList<>();
+        for (Object[] row : rawResults) {
+            DeviceTypeReportDto dto = new DeviceTypeReportDto();
+            dto.setCampaignId(toLongSafe(getSafely(row, 0)));
+            dto.setCampaignName(getSafely(row, 1) != null ? getSafely(row, 1).toString() : null);
+            dto.setKibanaDeviceTypeId(toIntegerSafe(getSafely(row, 2)));
+            dto.setDeviceTypeName(getSafely(row, 3) != null ? getSafely(row, 3).toString() : null);
+            dto.setImpressions(toDoubleSafe(getSafely(row, 4)));
+            dto.setRequests(toDoubleSafe(getSafely(row, 5)));
+            dto.setResponses(toDoubleSafe(getSafely(row, 6)));
+            dto.setWins(toDoubleSafe(getSafely(row, 7)));
+            dtos.add(dto);
+        }
         return dtos;
     }
 

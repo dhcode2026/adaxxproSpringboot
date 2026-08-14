@@ -5,6 +5,8 @@ import com.adz.adzimpression.payload.Campaign.*;
 import com.adz.adzimpression.payload.Campaign.log.ApiResponseClickLog;
 import com.adz.adzimpression.payload.Campaign.log.ApiResponseConversionLog;
 import com.adz.adzimpression.payload.Campaign.log.ApiResponsePostBackConversionLog;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
@@ -41,7 +43,7 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
     @Query(value = """
             
     		SELECT
-    		MAX(B.date) as date,
+    		MAX(B.created_at::date) as date,
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -51,25 +53,28 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
         	 max(A.target_cpc) as targetCpc,
         	 Max(A.actual_price) as actualPrice,
         	 SUM(B.total_clicks) as totalClicks,
-        	 SUM(B.total_response) as totalResponse,
+        	 Max(B.total_response) as totalResponse,
         	 SUM(B.total_win) as impressionsWon,
-            Max((B.total_win / NULLIF(B.total_response, 0))*100) AS winRate,
+            Max((B.total_win * 100.0 / NULLIF(B.total_response, 0))) AS winRate,
             Max(A.id) as campaignId,
-            MAX(B.total_spend) AS totalSpend,
+            SUM(B.total_spend) AS totalSpend,
             MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
+              MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+			MAX(A.billing_status)AS billingStatus
             
         FROM campaigns AS A
-        LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
-        AND B.created_at >= CAST(:startDate AS DATE) AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day') group by A.id
+         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id AND B.created_at >= CAST(:startDate AS DATE) AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day')
+        WHERE A.created_at IS NOT NULL
+        group by A.id
 """,nativeQuery = true)
-    List<CampaignReportDto> findAllCampaignWithDateSuperAdmin(@Param("startDate") String startDate ,@Param("endDate") String endDate);
+    Page<CampaignReportDto> findAllCampaignWithDateSuperAdmin(@Param("startDate") String startDate ,@Param("endDate") String endDate,Pageable pageable);
 
 
     @Query(value = """
     SELECT
-                		MAX(B.date) as date,
+        MAX(B.created_at::date) as date,
 
           MAX(A.name) AS name,
         MAX(A.status) AS status,
@@ -94,17 +99,20 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
         ) AS winRate,
 
         CAST(MAX(A.id) AS BIGINT) AS campaignId,
-        MAX(B.total_spend) AS totalSpend,
+        SUM(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-         MAX(A.created_user_id) AS createdUserId
+         MAX(A.created_user_id) AS createdUserId,
+        MAX(A.all_time) AS budgetType,
+      MAX(A.billing_status)AS billingStatus
 
     FROM campaigns A
     LEFT JOIN kibana_formula_archive B
         ON B.campaign_id = A.id
 
     WHERE B.campaign_id IN (:campaignId)
-      AND B.date BETWEEN CAST(:startDate AS DATE)
+      AND A.created_at IS NOT NULL
+      AND B.created_at BETWEEN CAST(:startDate AS DATE)
                      AND CAST(:endDate AS DATE)
 
     GROUP BY B.date
@@ -121,7 +129,7 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
 
             
     		SELECT
-    		    max(B.date) as date,
+    		    max(B.created_at::date) as date,
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -137,7 +145,9 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
     		MAX(B.total_spend) AS totalSpend,
     		MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-             MAX(A.created_user_id) AS createdUserId
+             MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+    		 MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id group by A.id
 """,nativeQuery = true)
@@ -148,7 +158,7 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
     @Query(value = """
             
       SELECT
-          max(B.date) as date,
+          max(B.created_at::date) as date,
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -157,14 +167,16 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
         	 max(A.target_cpc) as targetCpc,
         	 Max(A.actual_price) as actualPrice,
         	 SUM(B.total_clicks) as totalClicks,
-        	 SUM(B.total_response) as totalResponse,
+        	 Max(B.total_response) as totalResponse,
         	 SUM(B.total_win) as impressionsWon,
             Max((B.total_win * 100.0 / NULLIF(B.total_response, 0))) AS winRate,
     		Max(A.id) as campaignId,
     		MAX(B.total_spend) AS totalSpend,
     		MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
+              MAX(A.created_user_id) AS createdUserId,
+      MAX(A.all_time) AS budgetType,
+      MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
         WHERE A.agency_id=:userId group by A.id
@@ -174,7 +186,7 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
     @Query(value = """
 
 SELECT
-             max(B.date) as date,
+             max(B.created_at::date) as date,
              max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -190,7 +202,9 @@ SELECT
     		MAX(B.total_spend) AS totalSpend,
     		MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
+              MAX(A.created_user_id) AS createdUserId,
+               MAX(A.all_time) AS budgetType,
+             MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
         WHERE A.advertiser_id=:userId group by A.id
@@ -200,7 +214,7 @@ SELECT
     @Query(value = """
             
      SELECT
-            max(B.date) as date,
+            max(B.created_at::date) as date,
              max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -216,7 +230,9 @@ SELECT
     		MAX(B.total_spend) AS totalSpend,
     		MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
+              MAX(A.created_user_id) AS createdUserId,
+            MAX(A.all_time) AS budgetType,
+     MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
         WHERE A.user_id=:userId
@@ -228,7 +244,7 @@ SELECT
 
             
      SELECT
-             max(B.date) as date,
+             max(B.created_at::date) as date,
              max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -244,7 +260,9 @@ SELECT
     		MAX(B.total_spend) AS totalSpend,
     		MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
+              MAX(A.created_user_id) AS createdUserId,
+     MAX(A.all_time) AS budgetType,
+     MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
         WHERE A.user_id=:userId
@@ -256,7 +274,7 @@ SELECT
             
 
          SELECT
-                MAX(B.date) as date, 
+                MAX(B.created_at::date) as date, 
              MAX(A.name) AS name,
         MAX(A.status) AS status,
 
@@ -283,14 +301,17 @@ SELECT
         MAX(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-         MAX(A.created_user_id) AS createdUserId
+         MAX(A.created_user_id) AS createdUserId,
+         MAX(A.all_time) AS budgetType,
+MAX(A.billing_status)AS billingStatus
 
     FROM campaigns A
     LEFT JOIN kibana_formula_archive B
         ON B.campaign_id = A.id
 
     WHERE B.campaign_id IN (:campaignId)
-      AND B.date BETWEEN CAST(:startDate AS DATE)
+    AND A.created_at IS NOT NULL
+      AND B.created_at BETWEEN CAST(:startDate AS DATE)
                      AND CAST(:endDate AS DATE)
     AND A.agency_id=:userId
 
@@ -303,7 +324,7 @@ SELECT
 
             
     		SELECT
-    		        MAX(B.date) as date,    
+    		        MAX(B.created_at::date) as date,    
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -320,21 +341,30 @@ SELECT
             MAX(B.total_spend) AS totalSpend,
             MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
-            
+              MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+            MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
+        WHERE A.created_at IS NOT NULL
         AND B.created_at >= CAST(:startDate AS DATE) AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day') 
-        WHERE A.agency_id=:userId  group by A.id
-""",nativeQuery = true)
-    List<CampaignReportDto> findAllCampaignWithDateAgency(String startDate, String endDate, Long userId);
+        AND A.agency_id=:userId  group by A.id
+""",
+                  countQuery = """
+    SELECT COUNT(*)
+    FROM campaigns A
+    WHERE A.agency_id = :userId
+    """,
+           
+           nativeQuery = true)
+    Page<CampaignReportDto> findAllCampaignWithDateAgency(String startDate, String endDate, Long userId,Pageable pageable);
 
 
     @Query(value = """
             
 
          SELECT
-                MAX(B.date) as date,
+                MAX(B.created_at::date) as date,
         MAX(A.name) AS name,
         MAX(A.status) AS status,
 
@@ -361,14 +391,16 @@ SELECT
         MAX(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-         MAX(A.created_user_id) AS createdUserId
-
+         MAX(A.created_user_id) AS createdUserId,
+         MAX(A.all_time) AS budgetType,
+		            MAX(A.billing_status)AS billingStatus
     FROM campaigns A
     LEFT JOIN kibana_formula_archive B
         ON B.campaign_id = A.id
 
     WHERE B.campaign_id IN (:campaignId)
-      AND B.date BETWEEN CAST(:startDate AS DATE)
+    AND A.created_at IS NOT NULL
+      AND B.created_at BETWEEN CAST(:startDate AS DATE)
                      AND CAST(:endDate AS DATE)
     AND A.advertiser_id=:userId
 
@@ -381,7 +413,7 @@ SELECT
 
             
     		SELECT
-    	   MAX(B.date) as date,
+    	   MAX(B.created_at::date) as date,
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -397,22 +429,30 @@ SELECT
             Max(A.id) as campaignId,
             MAX(B.total_spend) AS totalSpend,
             MAX(A.activate_time) AS activateTime,
-             MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
-            
+            MAX(A.expire_time) AS expireTime,
+            MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+            MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
+        WHERE A.created_at IS NOT NULL
         AND B.created_at >= CAST(:startDate AS DATE) AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day') 
-        WHERE  A.advertiser_id=:userId  group by A.id
-""",nativeQuery = true)
-    List<CampaignReportDto> findAllCampaignWithDateAdvertiser(String startDate, String endDate, Long userId);
+        AND  A.advertiser_id=:userId  group by A.id
+""",
+                  countQuery = """
+    SELECT COUNT(*)
+    FROM campaigns A
+    WHERE A.advertiser_id = :userId
+    """,
+           nativeQuery = true)
+    Page<CampaignReportDto> findAllCampaignWithDateAdvertiser(String startDate, String endDate, Long userId,  Pageable pageable);
 
 
     @Query(value = """
             
 
          SELECT
-                     MAX(B.date) as date,
+                     MAX(B.create_at::date) as date,
         MAX(A.name) AS name,
         MAX(A.status) AS status,
 
@@ -439,14 +479,16 @@ SELECT
         MAX(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-         MAX(A.created_user_id) AS createdUserId
-
+         MAX(A.created_user_id) AS createdUserId,
+         MAX(A.all_time) AS budgetType,
+			            MAX(A.billing_status)AS billingStatus
     FROM campaigns A
     LEFT JOIN kibana_formula_archive B
         ON B.campaign_id = A.id
 
     WHERE B.campaign_id IN (:campaignId)
-      AND B.date BETWEEN CAST(:startDate AS DATE)
+    AND A.created_at IS NOT NULL
+      AND B.created_at BETWEEN CAST(:startDate AS DATE)
                      AND CAST(:endDate AS DATE)
     AND A.user_id=:userId
     OR A.advertiser_id=:advertiserId
@@ -460,7 +502,7 @@ SELECT
 
             
     		SELECT
-    		        MAX(B.date) as date,
+    		        MAX(B.created_at::date) as date,
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -477,22 +519,32 @@ SELECT
             MAX(B.total_spend) AS totalSpend,
             MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
-            
+              MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+                        MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
+        WHERE A.created_at IS NOT NULL
         AND B.created_at >= CAST(:startDate AS DATE) AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day') 
-        WHERE A.user_id=:userId  
+        AND A.user_id=:userId  
          OR A.advertiser_id=:advertiserId
         group by A.id
-""",nativeQuery = true)
-    List<CampaignReportDto> findAllCampaignWithDateUserWithAdvertiser(String startDate, String endDate, Long userId, Long advertiserId);
+""",
+                 countQuery = """
+    SELECT COUNT(*)
+    FROM campaigns A
+    WHERE A.user_id = :userId
+       OR A.advertiser_id = :advertiserId
+    """,
+           
+           nativeQuery = true)
+    Page<CampaignReportDto> findAllCampaignWithDateUserWithAdvertiser(String startDate, String endDate, Long userId, Long advertiserId,Pageable pageable);
 
     @Query(value = """
             
 
          SELECT
-                MAX(B.date) as date,
+                MAX(B.create_at::date) as date,
         MAX(A.name) AS name,
         MAX(A.status) AS status,
 
@@ -519,14 +571,16 @@ SELECT
         MAX(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-         MAX(A.created_user_id) AS createdUserId
-
+         MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+			            MAX(A.billing_status)AS billingStatus
     FROM campaigns A
     LEFT JOIN kibana_formula_archive B
         ON B.campaign_id = A.id
 
     WHERE B.campaign_id IN (:campaignId)
-      AND B.date BETWEEN CAST(:startDate AS DATE)
+    AND A.created_at IS NOT NULL
+      AND B.created_at BETWEEN CAST(:startDate AS DATE)
                      AND CAST(:endDate AS DATE)
     AND A.user_id=:userId
     OR A.agency_id=:agencyId
@@ -540,7 +594,7 @@ SELECT
     @Query(value = """
             
     		SELECT
-    		        MAX(B.date) as date,
+    		        MAX(B.create_at::date) as date,
             max( A.name) as name,
         	 max(A.status) as status,
         	 max(A.total_budget) as totalBudget,
@@ -557,16 +611,25 @@ SELECT
             MAX(B.total_spend) AS totalSpend,
             MAX(A.activate_time) AS activateTime,
              MAX(A.expire_time) AS expireTime,
-              MAX(A.created_user_id) AS createdUserId
-            
+              MAX(A.created_user_id) AS createdUserId,
+    		MAX(A.all_time) AS budgetType,
+                        MAX(A.billing_status)AS billingStatus
         FROM campaigns AS A
         LEFT JOIN  Kibana_formula_archive AS B ON B.campaign_id=A.id 
+            WHERE A.created_at IS NOT NULL
         AND B.created_at >= CAST(:startDate AS DATE) AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day') 
-        WHERE A.user_id=:userId  
+        AND A.user_id=:userId  
          OR A.agency_id=:agencyId
         group by A.id
-""",nativeQuery = true)
-    List<CampaignReportDto> findAllCampaignWithDateUserWithAgency(String startDate, String endDate, Long userId, Long agencyId);
+""",
+              countQuery = """
+    SELECT COUNT(*)
+    FROM campaigns A
+    WHERE A.user_id = :userId
+       OR A.agency_id = :agencyId
+    """,
+           nativeQuery = true)
+    Page<CampaignReportDto> findAllCampaignWithDateUserWithAgency(String startDate, String endDate, Long userId, Long agencyId,  Pageable pageable);
 
     @Query(value = """
     
@@ -597,59 +660,93 @@ SELECT
      AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
       AND CAST(:endDate AS DATE)
 """ ,nativeQuery = true)
-    List<ApiResponseClickLog> findAllClickLog(String startDate, String endDate);
+    Page<Object[]> findAllClickLog(String startDate, String endDate, Pageable pageable);
 
 
 
     @Query(value = """
-            
-    SELECT \s
+  
+    SELECT 
            A.timestamp AS clickTime,
            A.event_type AS eventType,
-    	   A.camp_id AS campaignId,
-    	   A.event_revenu AS eventRevenu,
-    	   B.name AS campaignName,
-    	   A.app_name AS appName,
-    	   A.click_id AS clickId,
-    	   A.ip AS ip,
-    	   A.external_campaign_id AS externalCampaignId,
-    	   A.imp_id AS impId,
-    	   A.creative_id AS creativeId,
-    	   C.name AS creativeName,
-    	   C.type AS creativeType,
-    	   A.app_web_id AS AppId,
-    	   A.osv AS OsVersion
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-    LEFT JOIN creatives AS C ON A.creative_id=C.creatives_id
-    AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-          AND CAST(:endDate AS DATE)
-    where A.event_type in(
-    
-    SELECT event_name FROM public.conversion_event
-    where conversion_event_id in(
-    select event_id from campaign_conversion_event
-    where primary_conversion='true'
-    )
-    
-    )
-""",nativeQuery = true)
-    List<ApiResponseConversionLog> findAllConversionLog(String startDate, String endDate);
+           A.camp_id AS campaignId,
+           A.event_revenu AS eventRevenu,
+           B.name AS campaignName,
+           A.app_name AS appName,
+           A.click_id AS clickId,
+           A.ip AS ip,
+           A.external_campaign_id AS externalCampaignId,
+           A.imp_id AS impId,
+           A.creative_id AS creativeId,
+           C.name AS creativeName,
+           C.type AS creativeType,
+           A.app_web_id AS appId,
+           A.osv AS osVersion
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    LEFT JOIN creatives C
+           ON A.creative_id = C.creatives_id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND A.event_type IN (
+            SELECT event_name
+            FROM conversion_event
+            WHERE conversion_event_id IN (
+                SELECT event_id
+                FROM campaign_conversion_event
+                WHERE primary_conversion = true
+            )
+      )
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND A.event_type IN (
+            SELECT event_name
+            FROM conversion_event
+            WHERE conversion_event_id IN (
+                SELECT event_id
+                FROM campaign_conversion_event
+                WHERE primary_conversion = true
+            )
+      )
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllConversionLog(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            Pageable pageable);
+
+
 
     @Query(value = """
     
     SELECT 
            A.timestamp AS clickTime,
            A.event_type AS eventType,
-    	   A.camp_id AS campaignId,
-    	   B.name AS campaignName,
-    	   A.click_id AS clickId
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-     AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-          AND CAST(:endDate AS DATE)
-""" ,nativeQuery = true)
-    List<ApiResponsePostBackConversionLog> findAllPostBackConversionLog(String startDate, String endDate);
+           A.camp_id AS campaignId,
+           B.name AS campaignName,
+           A.click_id AS clickId
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllPostBackConversionLog(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            Pageable pageable);
 
 
 
@@ -661,7 +758,7 @@ SELECT
 """ ,nativeQuery = true)
     List<Long> findAgencyCampaign(Long agencyid);
 
-@Query(value = """
+    @Query(value = """
 
             
     SELECT id
@@ -680,37 +777,85 @@ SELECT
     List<Long> findUserCampaign(Long userId);
 
 
+    //    @Query(value = """
+//
+//    SELECT
+//            A.timestamp AS timestamp,
+//            B.app_web_name AS appName,
+//    		A.camp_id AS campaignId,
+//    		B.name AS campaignName,
+//    		A.click_id AS clickId,
+//    		A.exchange_name AS exchangeName,
+//    		A.ip AS ip,
+//    		A.publisher_id AS publisherId,
+//    		A.user_agent AS userAgent,
+//    		A.event_revenu AS eventRevenu,
+//    		A.appsflyer_url AS appsflyerUrl,
+//    		A.external_campaign_id AS externalCampaignId,
+//    		B.externd_name AS externdName,
+//    		A.imp_id AS impId,
+//    		A.creative_id AS creativeId,
+//    		C.name AS creativesName,
+//    		C.destination_url AS destinationUrl,
+//    		C.type AS type,
+//    		A.osv AS osv
+//    FROM postback_conversion AS A
+//    LEFT JOIN campaigns AS B ON A.camp_id=B.id
+//    LEFT JOIN creatives AS C ON A.creative_id=C.creatives_id
+//    WHERE A.event_type='click'
+//     AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
+//      AND CAST(:endDate AS DATE)
+//    AND B.id IN :campaignId
+//""" ,nativeQuery = true)
+//    List<ApiResponseClickLog> findAllClickLogforAgency(String startDate, String endDate ,List<Long> campaignId);
     @Query(value = """
     
     SELECT 
             A.timestamp AS timestamp,
             B.app_web_name AS appName,
-    		A.camp_id AS campaignId,
-    		B.name AS campaignName,
-    		A.click_id AS clickId,
-    		A.exchange_name AS exchangeName,
-    		A.ip AS ip,
-    		A.publisher_id AS publisherId,
-    		A.user_agent AS userAgent,
-    		A.event_revenu AS eventRevenu,
-    		A.appsflyer_url AS appsflyerUrl,
-    		A.external_campaign_id AS externalCampaignId,
-    		B.externd_name AS externdName,
-    		A.imp_id AS impId,
-    		A.creative_id AS creativeId,
-    		C.name AS creativesName,
-    		C.destination_url AS destinationUrl,
-    		C.type AS type,
-    		A.osv AS osv
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-    LEFT JOIN creatives AS C ON A.creative_id=C.creatives_id
-    WHERE A.event_type='click'
-     AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-      AND CAST(:endDate AS DATE)
-    AND B.id IN :campaignId
-""" ,nativeQuery = true)
-    List<ApiResponseClickLog> findAllClickLogforAgency(String startDate, String endDate ,List<Long> campaignId);
+            A.camp_id AS campaignId,
+            B.name AS campaignName,
+            A.click_id AS clickId,
+            A.exchange_name AS exchangeName,
+            A.ip AS ip,
+            A.publisher_id AS publisherId,
+            A.user_agent AS userAgent,
+            A.event_revenu AS eventRevenu,
+            A.appsflyer_url AS appsflyerUrl,
+            A.external_campaign_id AS externalCampaignId,
+            B.externd_name AS externdName,
+            A.imp_id AS impId,
+            A.creative_id AS creativeId,
+            C.name AS creativesName,
+            C.destination_url AS destinationUrl,
+            C.type AS type,
+            A.osv AS osv
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    LEFT JOIN creatives C
+           ON A.creative_id = C.creatives_id
+    WHERE A.event_type = 'click'
+      AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.event_type = 'click'
+      AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllClickLogforAgency(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            @Param("campaignId") List<Long> campaignId,
+            Pageable pageable);
 
     @Query(value = """
 
@@ -718,87 +863,139 @@ SELECT
     SELECT \s
            A.timestamp AS clickTime,
            A.event_type AS eventType,
-    	   A.camp_id AS campaignId,
-    	   A.event_revenu AS eventRevenu,
-    	   B.name AS campaignName,
-    	   A.app_name AS appName,
-    	   A.click_id AS clickId,
-    	   A.ip AS ip,
-    	   A.external_campaign_id AS externalCampaignId,
-    	   A.imp_id AS impId,
-    	   A.creative_id AS creativeId,
-    	   C.name AS creativeName,
-    	   C.type AS creativeType,
-    	   A.app_web_id AS AppId,
-    	   A.osv AS OsVersion
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-    LEFT JOIN creatives AS C ON A.creative_id=C.creatives_id
-    AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-          AND CAST(:endDate AS DATE)
-    where A.event_type in(
-    
-    SELECT event_name FROM public.conversion_event
-    where conversion_event_id in(
-    select event_id from campaign_conversion_event
-    where primary_conversion='true'
-     AND B.id IN :campaignId
-    )
-    
-    )
-""",nativeQuery = true)
-    List<ApiResponseConversionLog> findAllConversionLogforAgency(String startDate, String endDate ,List<Long> campaignId);
+           A.camp_id AS campaignId,
+           A.event_revenu AS eventRevenu,
+           B.name AS campaignName,
+           A.app_name AS appName,
+           A.click_id AS clickId,
+           A.ip AS ip,
+           A.external_campaign_id AS externalCampaignId,
+           A.imp_id AS impId,
+           A.creative_id AS creativeId,
+           C.name AS creativeName,
+           C.type AS creativeType,
+           A.app_web_id AS appId,
+           A.osv AS osVersion
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    LEFT JOIN creatives C
+           ON A.creative_id = C.creatives_id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+      AND A.event_type IN (
+            SELECT event_name
+            FROM conversion_event
+            WHERE conversion_event_id IN (
+                SELECT event_id
+                FROM campaign_conversion_event
+                WHERE primary_conversion = true
+            )
+      )
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+      AND A.event_type IN (
+            SELECT event_name
+            FROM conversion_event
+            WHERE conversion_event_id IN (
+                SELECT event_id
+                FROM campaign_conversion_event
+                WHERE primary_conversion = true
+            )
+      )
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllConversionLogforAgency(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            @Param("campaignId") List<Long> campaignId,
+            Pageable pageable);
 
     @Query(value = """
-    
-    SELECT 
+    SELECT
            A.timestamp AS clickTime,
            A.event_type AS eventType,
-    	   A.camp_id AS campaignId,
-    	   B.name AS campaignName,
-    	   A.click_id AS clickId
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-     AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-          AND CAST(:endDate AS DATE)
-         AND B.id IN :campaignId
+           A.camp_id AS campaignId,
+           B.name AS campaignName,
+           A.click_id AS clickId
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllPostBackConversionLogforAgency(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            @Param("campaignId") List<Long> campaignId,
+            Pageable pageable);
 
-    
-""" ,nativeQuery = true)
-    List<ApiResponsePostBackConversionLog> findAllPostBackConversionLogforAgency(String startDate, String endDate , List<Long> campaignId);
-
-
-@Query(value = """
-    
-    SELECT 
+    @Query(value = """
+    SELECT
             A.timestamp AS timestamp,
             B.app_web_name AS appName,
-    		A.camp_id AS campaignId,
-    		B.name AS campaignName,
-    		A.click_id AS clickId,
-    		A.exchange_name AS exchangeName,
-    		A.ip AS ip,
-    		A.publisher_id AS publisherId,
-    		A.user_agent AS userAgent,
-    		A.event_revenu AS eventRevenu,
-    		A.appsflyer_url AS appsflyerUrl,
-    		A.external_campaign_id AS externalCampaignId,
-    		B.externd_name AS externdName,
-    		A.imp_id AS impId,
-    		A.creative_id AS creativeId,
-    		C.name AS creativesName,
-    		C.destination_url AS destinationUrl,
-    		C.type AS type,
-    		A.osv AS osv
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-    LEFT JOIN creatives AS C ON A.creative_id=C.creatives_id
-    WHERE A.event_type='click'
-     AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-      AND CAST(:endDate AS DATE)
-    AND B.id IN :campaignId
-""" ,nativeQuery = true)
-List<ApiResponseClickLog> findAllClickLogforUser(String startDate, String endDate ,List<Long> campaignId);
+            A.camp_id AS campaignId,
+            B.name AS campaignName,
+            A.click_id AS clickId,
+            A.exchange_name AS exchangeName,
+            A.ip AS ip,
+            A.publisher_id AS publisherId,
+            A.user_agent AS userAgent,
+            A.event_revenu AS eventRevenu,
+            A.appsflyer_url AS appsflyerUrl,
+            A.external_campaign_id AS externalCampaignId,
+            B.externd_name AS externdName,
+            A.imp_id AS impId,
+            A.creative_id AS creativeId,
+            C.name AS creativesName,
+            C.destination_url AS destinationUrl,
+            C.type AS type,
+            A.osv AS osv
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    LEFT JOIN creatives C
+           ON A.creative_id = C.creatives_id
+    WHERE A.event_type = 'click'
+      AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.event_type = 'click'
+      AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllClickLogforUser(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            @Param("campaignId") List<Long> campaignId,
+            Pageable pageable);
 
     @Query(value = """
 
@@ -806,51 +1003,92 @@ List<ApiResponseClickLog> findAllClickLogforUser(String startDate, String endDat
     SELECT \s
            A.timestamp AS clickTime,
            A.event_type AS eventType,
-    	   A.camp_id AS campaignId,
-    	   A.event_revenu AS eventRevenu,
-    	   B.name AS campaignName,
-    	   A.app_name AS appName,
-    	   A.click_id AS clickId,
-    	   A.ip AS ip,
-    	   A.external_campaign_id AS externalCampaignId,
-    	   A.imp_id AS impId,
-    	   A.creative_id AS creativeId,
-    	   C.name AS creativeName,
-    	   C.type AS creativeType,
-    	   A.app_web_id AS AppId,
-    	   A.osv AS OsVersion
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-    LEFT JOIN creatives AS C ON A.creative_id=C.creatives_id
-    AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-          AND CAST(:endDate AS DATE)
-    where A.event_type in(
-    
-    SELECT event_name FROM public.conversion_event
-    where conversion_event_id in(
-    select event_id from campaign_conversion_event
-    where primary_conversion='true'
-     AND B.id IN :campaignId
-    )
-    
-    )
-""",nativeQuery = true)
-    List<ApiResponseConversionLog> findAllConversionLogforUser(String startDate, String endDate ,List<Long> campaignId);
+           A.camp_id AS campaignId,
+           A.event_revenu AS eventRevenu,
+           B.name AS campaignName,
+           A.app_name AS appName,
+           A.click_id AS clickId,
+           A.ip AS ip,
+           A.external_campaign_id AS externalCampaignId,
+           A.imp_id AS impId,
+           A.creative_id AS creativeId,
+           C.name AS creativeName,
+           C.type AS creativeType,
+           A.app_web_id AS appId,
+           A.osv AS osVersion
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    LEFT JOIN creatives C
+           ON A.creative_id = C.creatives_id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+      AND A.event_type IN (
+            SELECT event_name
+            FROM conversion_event
+            WHERE conversion_event_id IN (
+                SELECT event_id
+                FROM campaign_conversion_event
+                WHERE primary_conversion = true
+            )
+      )
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+      AND A.event_type IN (
+            SELECT event_name
+            FROM conversion_event
+            WHERE conversion_event_id IN (
+                SELECT event_id
+                FROM campaign_conversion_event
+                WHERE primary_conversion = true
+            )
+      )
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllConversionLogforUser(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            @Param("campaignId") List<Long> campaignId,
+            Pageable pageable);
 
     @Query(value = """
     
     SELECT 
            A.timestamp AS clickTime,
            A.event_type AS eventType,
-    	   A.camp_id AS campaignId,
-    	   B.name AS campaignName,
-    	   A.click_id AS clickId
-    FROM postback_conversion AS A
-    LEFT JOIN campaigns AS B ON A.camp_id=B.id
-     AND A.created_at::date BETWEEN CAST(:startDate AS DATE)
-          AND CAST(:endDate AS DATE)
-""" ,nativeQuery = true)
-    List<ApiResponsePostBackConversionLog> findAllPostBackConversionLogforUser(String startDate, String endDate,List<Long> campaignId);
+           A.camp_id AS campaignId,
+           B.name AS campaignName,
+           A.click_id AS clickId
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM postback_conversion A
+    LEFT JOIN campaigns B
+           ON A.camp_id = B.id
+    WHERE A.created_at::date BETWEEN CAST(:startDate AS DATE)
+                                 AND CAST(:endDate AS DATE)
+      AND B.id IN (:campaignId)
+    """,
+            nativeQuery = true)
+    Page<Object[]> findAllPostBackConversionLogforUser(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate,
+            @Param("campaignId") List<Long> campaignId,
+            Pageable pageable);
 
     @Query(value = """
 
@@ -899,21 +1137,31 @@ List<ApiResponseClickLog> findAllClickLogforUser(String startDate, String endDat
         MAX(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-        MAX(A.created_user_id) AS createdUserId
+        MAX(A.created_user_id) AS createdUserId,
+		MAX(A.all_time) AS budgetType,
+		MAX(A.billing_status)AS bililngStatus
     FROM campaigns A
     LEFT JOIN Kibana_formula_archive B
-        ON B.campaign_id = A.id
-        AND B.created_at >= CAST(:startDate AS DATE)
-        AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day')
+           ON B.campaign_id = A.id
+          AND B.created_at >= CAST(:startDate AS DATE)
+          AND B.created_at < (CAST(:endDate AS DATE) + INTERVAL '1 day')
     WHERE A.created_user_id = :userId
        OR A.user_id IN (:advertiserIds)
     GROUP BY A.id
-    """, nativeQuery = true)
-    List<CampaignReportDto> findAllCampaignAccountManagerWithDate(
+    """,
+            countQuery = """
+    SELECT COUNT(*)
+    FROM campaigns A
+    WHERE A.created_user_id = :userId
+       OR A.user_id IN (:advertiserIds)
+    """,
+            nativeQuery = true)
+    Page<CampaignReportDto> findAllCampaignAccountManagerWithDate(
             @Param("userId") Long userId,
             @Param("advertiserIds") List<Long> advertiserIds,
             @Param("startDate") String startDate,
-            @Param("endDate") String endDate
+            @Param("endDate") String endDate,
+            Pageable pageable
     );
 
     @Query(value = """
@@ -934,7 +1182,8 @@ List<ApiResponseClickLog> findAllClickLogforUser(String startDate, String endDat
         MAX(B.total_spend) AS totalSpend,
         MAX(A.activate_time) AS activateTime,
         MAX(A.expire_time) AS expireTime,
-        MAX(A.created_user_id) AS createdUserId
+        MAX(A.created_user_id) AS createdUserId,
+            MAX(A.billing_status)AS bililngStatus
     FROM campaigns A
     LEFT JOIN Kibana_formula_archive B
         ON B.campaign_id = A.id

@@ -5,6 +5,7 @@ import com.adz.adzimpression.payload.authentication.LoginResponse;
 import com.adz.adzimpression.payload.user.AdvertiserListResponse;
 import com.adz.adzimpression.payload.user.ApiRequestUser;
 import com.adz.adzimpression.payload.user.ApiResponseUser;
+import com.adz.adzimpression.payload.user.InformationUser;
 import com.adz.adzimpression.repository.AdminRepository;
 import com.adz.adzimpression.security.jwt.JwtUtils;
 import com.adz.adzimpression.security.service.CustomUserDetails;
@@ -13,6 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.graphql.GraphQlProperties;
+import org.springframework.data.domain.Page;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,9 +90,11 @@ public class UserController {
 
 
     @GetMapping("/getAllUser")
-    public ResponseEntity<ApiResponseUser> getAllUser()
-    {
-        return  ResponseEntity.ok(userService.getAllUser());
+    public ResponseEntity<Page<InformationUser>> getAllUser(
+            @RequestParam int page,
+            @RequestParam int size) {
+
+        return ResponseEntity.ok(userService.getAllUser(page, size));
     }
 
 

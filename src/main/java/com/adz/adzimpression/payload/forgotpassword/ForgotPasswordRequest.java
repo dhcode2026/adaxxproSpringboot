@@ -1,4 +1,4 @@
-package com.adz.adzimpression.payload.forgetpassword;
+package com.adz.adzimpression.payload.forgotpassword;
 
 import lombok.Data;
 
